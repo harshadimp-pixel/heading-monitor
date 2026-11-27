@@ -20,7 +20,7 @@ pytestmark = pytest.mark.skipif(CHROME is None, reason="no headless Chrome/Chrom
 @pytest.fixture(autouse=True, scope="module")
 def _private_chrome_root():
     """D10: every Chrome launch in this module goes under one private root; after the module it must be empty."""
-    root = tempfile.mkdtemp(prefix="hm-cdp-root-")
+    root = tempfile.mkdtemp(prefix="hm-r-", dir="/tmp")  # D14: short path, ignore a long $TMPDIR
     prev, _cdp.DEFAULT_PARENT = _cdp.DEFAULT_PARENT, root
     try:
         yield root

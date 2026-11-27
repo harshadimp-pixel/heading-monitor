@@ -5,15 +5,22 @@ Readiness is polled explicitly via window.__hmProbe() with a bounded timeout; as
 afterwards on a single DOM read.
 
 D10 (Chrome temp leak): Chrome 156 headless writes ~36 MB per launch into $TMPDIR (scoped_dir*,
-.com.google.Chrome.*, com.google.Chrome.*) and never removes it; with TMPDIR=/tmp that filled the box's / on
-27 Nov. Same approach as the Auditor's 03fc993: every launch gets ONE private directory from tempfile.mkdtemp
-(prefix "hm-cdp-") holding both the profile (--user-data-dir) and Chrome's TMPDIR. close() stops the whole Chrome
-process group it started (terminate, wait, kill if needed) and then removes that directory; an atexit hook
-repeats the cleanup for any page that was never closed. A SIGKILLed test process cannot run either, which is
-the remaining (documented) gap.
+.com.google.Chrome.*, com.google.Chrome.*) and never removes it. Every launch gets ONE private
+directory holding both the profile (--user-data-dir) and Chrome's TMPDIR. close() stops the whole
+Chrome process group it started (terminate, wait, kill if needed) and then removes that directory;
+an atexit hook repeats the cleanup for any page that was never closed.
+
+D14 (test env): (a) that private directory is created under a short base (/tmp) with a short prefix,
+ignoring a long $TMPDIR — a nested path under a long TMPDIR made Chrome's DevTools SingletonSocket
+exceed the 107-byte AF_UNIX limit. The planned socket path is checked and a clear error is raised
+if it would still be too long. (b) Chrome is started in its own process group with
+prctl(PR_SET_PDEATHSIG, SIGKILL) so it dies if the test process dies; a SIGTERM handler cleans the
+live pages (kill the group, remove the dir) and then re-raises SIGTERM. atexit remains as backup.
+A SIGKILLed test process still cannot remove the directory (Chrome itself is killed via PDEATHSIG).
 """
 import atexit
 import base64
+import ctypes
 import json
 import os
 import signal
@@ -27,14 +34,88 @@ import urllib.parse
 import urllib.request
 
 CHROME = next((shutil.which(c) for c in ("google-chrome", "chromium", "chromium-browser") if shutil.which(c)), None)
-LAUNCH_PREFIX = "hm-cdp-"          # one private dir per Chrome launch: <dir>/profile + <dir>/tmp (Chrome's TMPDIR)
-_LIVE = set()                      # pages not yet closed; cleaned by the atexit backup
-DEFAULT_PARENT = None              # where launch dirs go when parent=None (None -> tempfile.gettempdir()); tests set it
+LAUNCH_PREFIX = "hm-"              # short; launch dir is /tmp/hm-XXXXXX (D14a: no long-TMPDIR nesting)
+SHORT_BASE = "/tmp"                # Chrome profile + TMPDIR always land here unless a short parent is given
+AF_UNIX_MAX = 107                  # sockaddr_un.sun_path usable bytes (108 including trailing NUL)
+# Chrome 156 writes $TMPDIR/.com.google.Chrome.<6 chars>/SingletonSocket
+_SOCKET_TAIL = os.path.join(".com.google.Chrome.XXXXXX", "SingletonSocket")
+_LIVE = set()                      # pages not yet closed; cleaned by the atexit / SIGTERM handlers
+DEFAULT_PARENT = None              # optional short override used by tests; ignored when it would be too long
+_SIGTERM_INSTALLED = False
+_PREV_SIGTERM = signal.SIG_DFL
 
 
 def chrome_env(tmpdir):
-    """Environment for a Chrome launch whose temp files must land in tmpdir (not the system /tmp)."""
+    """Environment for a Chrome launch whose temp files must land in tmpdir (not the system /tmp or $TMPDIR)."""
     return {**os.environ, "TMPDIR": tmpdir, "TMP": tmpdir, "TEMP": tmpdir}
+
+
+def planned_socket_path(chrome_tmp):
+    """Conservative DevTools SingletonSocket path Chrome would create under chrome_tmp."""
+    return os.path.join(chrome_tmp, _SOCKET_TAIL)
+
+
+def planned_socket_len(chrome_tmp):
+    return len(planned_socket_path(chrome_tmp))
+
+
+def _box_chrome_tmp(box):
+    return os.path.join(box, "tmp")
+
+
+def _planned_len_for_base(base, prefix=LAUNCH_PREFIX):
+    box = os.path.join(base, prefix + "XXXXXX")
+    return planned_socket_len(_box_chrome_tmp(box))
+
+
+def _usable_base(explicit=None):
+    """Pick a directory short enough for Chrome's AF_UNIX DevTools socket (D14a).
+
+    An explicit parent or DEFAULT_PARENT is used only when the planned socket path fits;
+    otherwise we fall back to SHORT_BASE (/tmp), ignoring a long $TMPDIR. Raises a clear
+    error if even /tmp would be too long.
+    """
+    tried = []
+    for base in (explicit, DEFAULT_PARENT, SHORT_BASE):
+        if not base:
+            continue
+        base = os.path.abspath(base)
+        if base in tried:
+            continue
+        tried.append(base)
+        n = _planned_len_for_base(base)
+        if n <= AF_UNIX_MAX:
+            return base
+    raise RuntimeError(
+        f"Chrome DevTools socket path would exceed the {AF_UNIX_MAX}-byte AF_UNIX limit "
+        f"(planned lengths: {', '.join(f'{b}={_planned_len_for_base(b)}' for b in tried)}). "
+        f"Use a shorter directory for the Chrome profile (e.g. {SHORT_BASE})."
+    )
+
+
+def _assert_socket_fits(chrome_tmp):
+    n = planned_socket_len(chrome_tmp)
+    if n > AF_UNIX_MAX:
+        raise RuntimeError(
+            f"Chrome DevTools socket path would be {n} bytes, exceeding the "
+            f"{AF_UNIX_MAX}-byte AF_UNIX limit: {planned_socket_path(chrome_tmp)}"
+        )
+
+
+def _chrome_preexec():
+    """Linux: SIGKILL this process if its parent (the test runner) dies; keep our own session.
+
+    start_new_session=True calls setsid() before this hook, so Chrome stays in its own
+    process group and close() can killpg only the group it started.
+    """
+    try:
+        libc = ctypes.CDLL(None, use_errno=True)
+        PR_SET_PDEATHSIG = 1
+        libc.prctl(PR_SET_PDEATHSIG, int(signal.SIGKILL))
+        if os.getppid() == 1:
+            os.kill(os.getpid(), signal.SIGKILL)
+    except Exception:
+        pass
 
 
 def _cleanup_live():
@@ -42,7 +123,30 @@ def _cleanup_live():
         page.close()
 
 
+def _on_sigterm(signum, frame):
+    """D14b: SIGTERM skips atexit; clean live Chrome groups + dirs, then restore default and re-raise."""
+    try:
+        _cleanup_live()
+    finally:
+        prev = _PREV_SIGTERM
+        if prev in (None, signal.SIG_DFL, signal.SIG_IGN) or prev is _on_sigterm:
+            signal.signal(signum, signal.SIG_DFL)
+            os.kill(os.getpid(), signum)
+        else:
+            prev(signum, frame)
+
+
+def _install_sigterm_handler():
+    global _SIGTERM_INSTALLED, _PREV_SIGTERM
+    if _SIGTERM_INSTALLED:
+        return
+    _PREV_SIGTERM = signal.getsignal(signal.SIGTERM)
+    signal.signal(signal.SIGTERM, _on_sigterm)
+    _SIGTERM_INSTALLED = True
+
+
 atexit.register(_cleanup_live)
+_install_sigterm_handler()
 
 
 class _WS:
@@ -103,11 +207,13 @@ class _WS:
 
 class HeadlessPage:
     def __init__(self, url, width=1400, height=1800, timeout=15, parent=None):
-        self.box = tempfile.mkdtemp(prefix=LAUNCH_PREFIX, dir=parent or DEFAULT_PARENT)
+        base = _usable_base(parent)
+        self.box = tempfile.mkdtemp(prefix=LAUNCH_PREFIX, dir=base)
         self.tmp = os.path.join(self.box, "profile")                    # --user-data-dir
-        self.chrome_tmp = os.path.join(self.box, "tmp")                 # Chrome's TMPDIR
+        self.chrome_tmp = _box_chrome_tmp(self.box)                     # Chrome's TMPDIR
         os.makedirs(self.tmp)
         os.makedirs(self.chrome_tmp)
+        _assert_socket_fits(self.chrome_tmp)
         self.proc = None
         self.ws = None
         _LIVE.add(self)
@@ -116,7 +222,8 @@ class HeadlessPage:
                                           f"--user-data-dir={self.tmp}", "--remote-debugging-port=0",
                                           f"--window-size={width},{height}", url],
                                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                         env=chrome_env(self.chrome_tmp), start_new_session=True)
+                                         env=chrome_env(self.chrome_tmp), start_new_session=True,
+                                         preexec_fn=_chrome_preexec)
             self._connect(timeout)
         except BaseException:
             self.close()

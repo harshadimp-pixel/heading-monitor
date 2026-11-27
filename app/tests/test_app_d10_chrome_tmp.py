@@ -27,7 +27,7 @@ def _alive(pid):
 
 @pytest.fixture
 def parent():
-    d = tempfile.mkdtemp(prefix="hm-d10-test-")
+    d = tempfile.mkdtemp(prefix="hm-d10-test-", dir="/tmp")  # D14: short base, ignore a long $TMPDIR
     yield d
     left = os.listdir(d)
     os.rmdir(d) if not left else None

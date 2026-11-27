@@ -252,10 +252,12 @@ The headless smoke tests need no browser:
 **D10, Chrome temp files (2026-11-27, 12:18–12:30 IST):** Chrome 156 headless writes `.com.google.Chrome.*`,
 `com.google.Chrome.*` and `scoped_dir*` into `$TMPDIR` on every launch and never deletes them. With `TMPDIR=/tmp`,
 that leak helped fill the shared box's `/` earlier on 27 Nov.
-* **Fix** (same approach as the Auditor's 03fc993): `HeadlessPage` in `app/tests/_cdp.py` gives each launch ONE private
-  directory (`tempfile.mkdtemp(prefix="hm-cdp-")`) holding the profile (`--user-data-dir`) and Chrome's `TMPDIR`.
-  Chrome is started in its own process group. `close()` stops that group (SIGTERM, wait, SIGKILL if needed) and then
-  removes the directory. An `atexit` hook repeats the cleanup for any page that was never closed. The demo script
+* **Fix** (same approach as the Auditor's 03fc993, updated for D14): `HeadlessPage` in `app/tests/_cdp.py` gives each
+  launch ONE private directory (`tempfile.mkdtemp(prefix="hm-", dir="/tmp")`, or another short parent) holding the
+  profile (`--user-data-dir`) and Chrome's `TMPDIR`. A long `$TMPDIR` is ignored so the DevTools socket stays within
+  the 107-byte AF_UNIX limit (D14a). Chrome is started in its own process group with `prctl(PR_SET_PDEATHSIG, SIGKILL)`
+  on Linux. `close()` stops that group (SIGTERM, wait, SIGKILL if needed) and then removes the directory. An `atexit`
+  hook and a SIGTERM handler repeat the cleanup for any page that was never closed (D14b). The demo script
   (`reports/demo/make_demo.py`) and the screenshot scripts use the same helper.
 * **Tests:** `test_app_d10_chrome_tmp.py` has 4 tests:
   * Chrome's temp files land in the private TMPDIR, and the directory and process group are gone after close;
@@ -268,7 +270,36 @@ that leak helped fill the shared box's `/` earlier on 27 Nov.
   0 with the new helper. app/tests, ×3 with system python (87 passed, 3 skipped) and ×3 in a venv with pyserial
   (90 passed): the Chrome temp entries in `/tmp` stayed at 4448 before and after every run, and 0 `hm-cdp-*` dirs
   were left.
-* **Remaining gap:** a test process killed with SIGKILL cannot clean up.
+* **Remaining gap (also LIMITATIONS item 12):** a test process killed with SIGKILL still cannot remove the launch
+  directory (no user-space handler runs). On Linux the Chrome process itself is killed via `PR_SET_PDEATHSIG`; the
+  empty-or-partial dir can remain under `/tmp/hm-*`.
+
+**D14, long TMPDIR and SIGTERM (2026-11-27):** Verifying D10, the Auditor found two test-environment issues in the
+D10 helper (product unaffected).
+* **D14a:** with `$TMPDIR` longer than about 24 characters, the nested `hm-cdp-root-*/hm-cdp-*/tmp` path pushed
+  Chrome's `.com.google.Chrome.XXXXXX/SingletonSocket` past the 107-byte AF_UNIX limit, and `test_app_ui_headless.py`
+  failed 7/7 ("headless Chrome did not start DevTools"). Length 24 passed, 26 failed.
+* **D14b:** SIGTERM of the pytest process mid-run skipped `atexit` and left one launch dir (~59 MB) plus about 15
+  orphaned Chrome processes. SIGINT was already clean (KeyboardInterrupt runs `finally`/`atexit`).
+* **Fix:** launch dirs use a short base (`/tmp`) and short prefix (`hm-`), with no extra nesting under `$TMPDIR`.
+  The planned socket path is checked and a clear error is raised if it would still be too long. Chrome is started
+  with `prctl(PR_SET_PDEATHSIG, SIGKILL)` via `preexec_fn` (ctypes libc, Linux) and keeps its own process group.
+  A SIGTERM handler in `_cdp.py` kills that group, removes the dir, then restores the default handler and re-raises
+  SIGTERM. The `atexit` backup is unchanged. Headless and D10 test fixtures also create their private roots under
+  `/tmp`.
+* **Tests:** `test_app_d14_chrome_tmp.py`:
+  * a long `$TMPDIR` (>60 characters) is not used as the launch base, and an unusable path fails with an AF_UNIX error;
+  * `HeadlessPage` still launches successfully with that long `$TMPDIR`, writing under `/tmp/hm-*` only;
+  * SIGTERM mid-run of a subprocess that launched Chrome leaves no launch dir and no surviving processes from that
+    run (tracked by the PID/pgid and path the test started; no pattern `pkill`).
+* **Measured** (branch `d14`, 2026-11-27, 12:53–12:57 IST): eight full `app/tests` runs, all passed, 0 leftover
+  `hm-*` launch dirs or Chrome processes from these runs:
+  * system python, default TMPDIR: 90 passed, 3 skipped ×2;
+  * system python, TMPDIR length 97: 90 passed, 3 skipped ×2;
+  * pyserial venv, default TMPDIR: 93 passed ×2;
+  * pyserial venv, TMPDIR length 97: 93 passed ×2.
+  The long TMPDIR contained only pytest's own `pytest-of-box` directory (no Chrome files). The SIGTERM and long-TMPDIR
+  regression tests passed in every run.
 
 The headless-Chrome DOM tests are deterministic:
 * Chrome is driven over the DevTools protocol (stdlib only, `app/tests/_cdp.py`) on the **real clock**. There is no
@@ -325,3 +356,8 @@ The headless-Chrome DOM tests are deterministic:
     serial device can still report an allowlisted UID; that is outside what the app can detect. Identity is read once at
     connect. The `device_identity` key names follow docs/firmware/D8_PROVENANCE.md; ARCHITECTURE.md D8 does not
     list them. The bridge's Python loader is imported directly although ARCHITECTURE lists only its CLI.
+12. **Headless-test cleanup after SIGKILL (D14 residual, test environment only).** A SIGTERM of the test process
+    now cleans the Chrome process group and launch dir (handler in `app/tests/_cdp.py`). A SIGKILL of the test
+    process still cannot remove the directory. On Linux the Chrome process is killed via `prctl(PR_SET_PDEATHSIG,
+    SIGKILL)`; a leftover `/tmp/hm-*` dir may remain. `prctl` is Linux-only; on other platforms a SIGKILLed parent
+    can also leave the Chrome group. The product app is unaffected.
