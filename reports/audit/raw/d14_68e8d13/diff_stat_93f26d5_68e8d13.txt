@@ -1,0 +1,42 @@
+ TEAM_TRACKER.md                                    |   7 +-
+ TEST_RESULTS.md                                    |  14 +
+ app/README.md                                      |  64 +++-
+ app/tests/_cdp.py                                  | 176 +++++++++-
+ app/tests/test_app_d10_chrome_tmp.py               |  15 +-
+ app/tests/test_app_d14_chrome_tmp.py               | 353 +++++++++++++++++++++
+ app/tests/test_app_ui_headless.py                  |   6 +-
+ reports/audit/raw/d14_b1be52e/a_len24_apptests.log |   3 +
+ reports/audit/raw/d14_b1be52e/a_len24_headless.log |   2 +
+ reports/audit/raw/d14_b1be52e/a_len26_apptests.log |   3 +
+ reports/audit/raw/d14_b1be52e/a_len26_headless.log |   2 +
+ reports/audit/raw/d14_b1be52e/a_len29_apptests.log |   3 +
+ reports/audit/raw/d14_b1be52e/a_len29_headless.log |   2 +
+ reports/audit/raw/d14_b1be52e/a_len97_apptests.log |   3 +
+ reports/audit/raw/d14_b1be52e/a_len97_headless.log |   2 +
+ .../audit/raw/d14_b1be52e/a_runs_len24_26.jsonl    |  11 +
+ .../audit/raw/d14_b1be52e/a_runs_len29_97.jsonl    |   4 +
+ reports/audit/raw/d14_b1be52e/b2_sigint_group.log  |   5 +
+ .../audit/raw/d14_b1be52e/b2_sigterm_group_1.log   |   1 +
+ .../audit/raw/d14_b1be52e/b2_sigterm_group_2.log   |   1 +
+ .../audit/raw/d14_b1be52e/b3_sigkill_pid_info.log  |   0
+ reports/audit/raw/d14_b1be52e/b_sigint_group.log   |   5 +
+ reports/audit/raw/d14_b1be52e/b_sigkill_info.jsonl |   6 +
+ .../audit/raw/d14_b1be52e/b_sigkill_pid_info.log   |   1 +
+ reports/audit/raw/d14_b1be52e/b_signals_run1.jsonl |   5 +
+ .../raw/d14_b1be52e/b_signals_run2_detail.jsonl    |   5 +
+ .../audit/raw/d14_b1be52e/b_sigterm_group_1.log    |   1 +
+ .../audit/raw/d14_b1be52e/b_sigterm_group_2.log    |   1 +
+ .../audit/raw/d14_b1be52e/b_sigterm_pid_only.log   |   1 +
+ reports/audit/raw/d14_b1be52e/c_full_repo.jsonl    |   1 +
+ reports/audit/raw/d14_b1be52e/c_full_repo.log      |  56 ++++
+ .../raw/d14_b1be52e/diff_stat_93f26d5_b1be52e.txt  |   7 +
+ .../raw/d14_b1be52e/diff_stat_non_test_non_md.txt  |   0
+ reports/audit/raw/d14_b1be52e/harness.py           |  96 ++++++
+ reports/audit/raw/d14_b1be52e/junit_b1be52e.xml    |   1 +
+ reports/audit/raw/d14_b1be52e/rows_a.json          |  54 ++++
+ reports/audit/raw/d14_b1be52e/rows_b.json          |  75 +++++
+ reports/audit/raw/d14_b1be52e/rows_b2.json         |  45 +++
+ reports/audit/raw/d14_b1be52e/rows_b3.json         |  17 +
+ reports/audit/raw/d14_b1be52e/rows_c.json          |  15 +
+ reports/verification_report.md                     |  29 +-
+ 41 files changed, 1067 insertions(+), 31 deletions(-)

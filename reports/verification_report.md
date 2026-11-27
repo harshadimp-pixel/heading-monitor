@@ -1,6 +1,6 @@
 # T6 Verification Report: v5 FINAL (D8 re-verification, badge-label decision, flake fix 3cf0d1f)
 
-Auditor: Testing & Technical Auditor (T6). Updated 2026-11-27 ~12:20 IST; D10 addendum (§2j) 12:45 IST; D14 addendum (§2k, branch d14) ~13:05 IST.
+Auditor: Testing & Technical Auditor (T6). Updated 2026-11-27 ~12:20 IST; D10 addendum (§2j) 12:45 IST; D14 addendum (§2k, branch d14) ~13:05 IST; D14 residual re-test (§2l, 68e8d13) ~13:56 IST.
 **Code under test:** fresh `git clone`s (porcelain-clean) or clean `git archive` exports only, never the shared working tree. Private venvs under /workspace/audit (never /tmp/hm-venv), private TMPDIR/HOME per run.
 - **Final code HEAD `03fc993`** = UI's flake fix `3cf0d1f` (on 479a72c: label + D9) + T6's D11 helper fix (tests only). Fresh clone: full suite on Python 3.13.5, 3.12.16 and 3.10.22, integration with and without pyserial, concurrent-run stress before/after the fix (§2i). No UI/firmware commit after 3cf0d1f was pending (origin checked at ~12:10 IST).
 - **Confirmation at `b1a2153`** (= 03fc993 + PM docs-only 1f3883e/83f38b7 (PROJECT_STATUS.md) + T6's D13 test-helper fix; no product-code change), fresh clone, Python 3.13.5: suite 652 passed, 44 skipped, 0 failed; integration 37/37; no-pyserial 31/37.
@@ -256,6 +256,30 @@ The full suite was run on 3.13.5, 3.12.16 and 3.10.22 (uv-managed CPython, free)
   The leftover `hm-r-*` is the module root made by the `test_app_ui_headless.py` fixture; its teardown does not run on SIGTERM. It is empty, so the impact is negligible, but the agreed criterion (0 leftover hm-* dirs) is not met. T6 removed all of its own leftovers after each run.
 - **(c) Full repo suite (TMPDIR of 29 characters): 659 passed, 44 skipped, 0 failed** (= 656 + 3 new D14 tests; same 44 skips); 0 leftovers.
 - **Decision: D14 REOPENED for the residual (b) only** (MINOR, test environment; the product is unaffected). Suggested fix: have `_on_sigterm` also remove an empty `DEFAULT_PARENT` root (or register the module root with `_cdp` for cleanup). (a) is fixed. **No new defect.** INFO: `_cdp` installs a process-wide SIGTERM handler at import, which re-raises the default action after cleanup. **Verdict unchanged.**
+
+
+## 2l. D14 residual re-verification on branch d14 at 68e8d13 (UI follow-up, test/docs only), 2026-11-27 ~13:44–13:56 IST
+- **Setup:** fresh `git clone` of /workspace/heading-monitor checked out detached at **68e8d13** (porcelain-clean; 68e8d13 is the UI follow-up on top of T6's f8219df). Work ran in that clone, not in the shared tree (left on `main` at 93f26d5). Private venvs under `/workspace/audit/venv_d14_68e8d13` (Python 3.13.5, numpy 2.5.5, pytest 9.2.0, jsonschema 4.26.0, pyserial 3.5) and `/workspace/audit/venv_d14_68e8d13_py310` (Python 3.10.22, numpy 2.2.6, same other pins); never `/tmp/hm-venv`. Private TMPDIR per run; ephemeral ports (tests use `--port 0` and assert the port is not 8080; Chrome `--remote-debugging-port=0`). Google Chrome 156.0.8078.47. For every run T6 counted new `/tmp/hm-*` dirs, new Chrome-type temp entries in /tmp and in the private TMPDIR, and headless Chrome processes, before and after. Evidence: `raw/d14_68e8d13/`.
+- **(d) Diff (no product-code change).** `git show --stat 68e8d13` touches only `app/tests/_cdp.py`, `app/tests/test_app_d10_chrome_tmp.py`, `app/tests/test_app_d14_chrome_tmp.py`, `app/tests/test_app_ui_headless.py`, `app/README.md` and `TEAM_TRACKER.md`. `git diff --name-only 93f26d5 68e8d13` and `git diff --name-only b1be52e 68e8d13`, excluding `app/tests/`, `reports/`, `*.md`, `TEAM_TRACKER.md` and `TEST_RESULTS.md`, are both empty. The b1be52e..68e8d13 range also includes T6's f8219df reports. **No product code changed.**
+- **(a) Long TMPDIR: still FIXED (0 leftovers).**
+  | TMPDIR length | test_app_ui_headless.py | full app/tests | Leftovers (hm-* / Chrome temp / Chrome processes) |
+  |---|---|---|---|
+  | 24 | 7 passed | 95 passed | 0 / 0 / 0 |
+  | 26 | 7 passed | 95 passed | 0 / 0 / 0 |
+  | 29 | 7 passed | 95 passed | 0 / 0 / 0 |
+  | 97 | 7 passed | 95 passed | 0 / 0 / 0 |
+  app/tests is 95 passed (was 93 at b1be52e) because 68e8d13 added tests in `test_app_d14_chrome_tmp.py`.
+- **(b) Signals mid-run (after Chrome had started; `DevToolsActivePort` observed; a `/tmp/hm-r-*` root was present during every run):**
+  | Signal | Chrome processes left | Chrome temp / launch dirs left | hm-* left |
+  |---|---|---|---|
+  | SIGTERM to the pytest process group, runs 1–4 | 0 | 0 | **0** |
+  | SIGTERM to the pytest pid only | 0 | 0 | **0** |
+  | SIGINT to the process group | 0 | 0 | **0** |
+  | SIGKILL to the pytest pid (info; documented gap) | **0** (PR_SET_PDEATHSIG works) | launch dir was inside the leftover root (not a top-level /tmp Chrome entry) | **1 `/tmp/hm-r-*` (222 entries, 2,712,273 bytes / 2.59 MB)** |
+  The empty `/tmp/hm-r-*` residual reported at b1be52e (§2k) is gone: `register_root` / `unregister_root` in `_cdp.py` and the SIGTERM + atexit `_cleanup_all()` path remove the fixture root. T6 removed the SIGKILL leftover after measuring it.
+- **(c) Full repo suite (TMPDIR of 29 characters, Python 3.13.5): 661 passed, 44 skipped, 0 failed** (= 659 at b1be52e + 2 tests in 68e8d13; same 44 skips); 0 leftovers. JUnit: 705 tests = 661 + 44.
+- **(e) Same full suite on Python 3.10.22: 661 passed, 44 skipped, 0 failed**; 0 leftovers.
+- **Decision: D14 CLOSED** (MINOR, test environment; the product is unaffected). Criteria (a)–(c) and the SIGTERM/SIGINT part of (b) all pass. The SIGKILL leftover is the documented known gap already recorded in app/README.md LIMITATIONS 12; it does not reopen D14. **No new defect. Verdict unchanged:** **PASS (virtual scope), pending independent Codex re-verification.**
 
 ---
 *Sections 2a–3 below are the v3.x text, kept as history. Where they mention L-SER or say "A10c … Yes, by design", that is **superseded by D8 (§2e)**.*

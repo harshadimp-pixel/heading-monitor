@@ -1,0 +1,15 @@
+commit 68e8d13dc0191244e48de1c91c0f606b35cbc69a
+Author: UI & Software Developer <ui@heading-monitor.local>
+Date:   Fri Nov 27 13:40:19 2026 +0530
+
+    [ui] D14 residual: register test roots (hm-r-*, D10/D14 parents) so SIGTERM removes them; extend SIGTERM regression to assert the run's own hm-r-* path is gone
+    
+    Auditor re-test at b1be52e left one empty /tmp/hm-r-* per SIGTERM (fixture teardown skipped). register_root() in _cdp.py; atexit/SIGTERM call _cleanup_all(). Evidence: SIGTERM tests 2 passed x5; app/tests 92 passed/3 skipped x2 sys and 95 passed x2 pyserial venv, each with default and 97-char TMPDIR (8/8 pass, 0 leftover hm-* dirs). Residual: SIGKILL may leave the dir (LIMITATIONS 12). Branch d14 only; main left at 93f26d5.
+
+ TEAM_TRACKER.md                      |   3 +-
+ app/README.md                        |  32 ++++--
+ app/tests/_cdp.py                    |  49 ++++++++-
+ app/tests/test_app_d10_chrome_tmp.py |  13 ++-
+ app/tests/test_app_d14_chrome_tmp.py | 199 ++++++++++++++++++++++++++++++-----
+ app/tests/test_app_ui_headless.py    |   4 +-
+ 6 files changed, 255 insertions(+), 45 deletions(-)

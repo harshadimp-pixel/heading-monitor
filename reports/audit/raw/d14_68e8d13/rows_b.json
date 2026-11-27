@@ -1,0 +1,125 @@
+[
+ {
+  "tag": "b_sigterm_group_1",
+  "tmpdir": "/tmp/t6d14-LLLLLLLLLLLLLLLLLL",
+  "tmpdir_len": 29,
+  "new_tmp_hm": [],
+  "new_tmp_hm_r": [],
+  "leftover_detail": {},
+  "new_tmp_chrome": 0,
+  "new_tmp_chrome_names": [],
+  "chrome_in_private_tmpdir": [],
+  "new_chrome_procs_total": 0,
+  "new_chrome_procs_mine": 0,
+  "chrome_procs_before": 0,
+  "chrome_procs_after": 0,
+  "extra": "signal=SIGTERM to process group; rc=-15; chrome_started=True; during: new hm dirs=['hm-r-6fwps0zh'], launch dirs inside=[], my chrome procs=0; log tail="
+ },
+ {
+  "tag": "b_sigterm_group_2",
+  "tmpdir": "/tmp/t6d14-LLLLLLLLLLLLLLLLLL",
+  "tmpdir_len": 29,
+  "new_tmp_hm": [],
+  "new_tmp_hm_r": [],
+  "leftover_detail": {},
+  "new_tmp_chrome": 0,
+  "new_tmp_chrome_names": [],
+  "chrome_in_private_tmpdir": [],
+  "new_chrome_procs_total": 0,
+  "new_chrome_procs_mine": 0,
+  "chrome_procs_before": 0,
+  "chrome_procs_after": 0,
+  "extra": "signal=SIGTERM to process group; rc=-15; chrome_started=True; during: new hm dirs=['hm-r-wjogd80e'], launch dirs inside=[], my chrome procs=0; log tail=."
+ },
+ {
+  "tag": "b_sigterm_group_3",
+  "tmpdir": "/tmp/t6d14-LLLLLLLLLLLLLLLLLL",
+  "tmpdir_len": 29,
+  "new_tmp_hm": [],
+  "new_tmp_hm_r": [],
+  "leftover_detail": {},
+  "new_tmp_chrome": 0,
+  "new_tmp_chrome_names": [],
+  "chrome_in_private_tmpdir": [],
+  "new_chrome_procs_total": 0,
+  "new_chrome_procs_mine": 0,
+  "chrome_procs_before": 0,
+  "chrome_procs_after": 0,
+  "extra": "signal=SIGTERM to process group; rc=-15; chrome_started=True; during: new hm dirs=['hm-r-as209jcs'], launch dirs inside=[], my chrome procs=0; log tail=."
+ },
+ {
+  "tag": "b_sigterm_group_4",
+  "tmpdir": "/tmp/t6d14-LLLLLLLLLLLLLLLLLL",
+  "tmpdir_len": 29,
+  "new_tmp_hm": [],
+  "new_tmp_hm_r": [],
+  "leftover_detail": {},
+  "new_tmp_chrome": 0,
+  "new_tmp_chrome_names": [],
+  "chrome_in_private_tmpdir": [],
+  "new_chrome_procs_total": 0,
+  "new_chrome_procs_mine": 0,
+  "chrome_procs_before": 0,
+  "chrome_procs_after": 0,
+  "extra": "signal=SIGTERM to process group; rc=-15; chrome_started=True; during: new hm dirs=['hm-r-dog4zgt_'], launch dirs inside=['hm-0xmkqhvn'], my chrome procs=0; log tail="
+ },
+ {
+  "tag": "b_sigterm_pid_only",
+  "tmpdir": "/tmp/t6d14-LLLLLLLLLLLLLLLLLL",
+  "tmpdir_len": 29,
+  "new_tmp_hm": [],
+  "new_tmp_hm_r": [],
+  "leftover_detail": {},
+  "new_tmp_chrome": 0,
+  "new_tmp_chrome_names": [],
+  "chrome_in_private_tmpdir": [],
+  "new_chrome_procs_total": 0,
+  "new_chrome_procs_mine": 0,
+  "chrome_procs_before": 0,
+  "chrome_procs_after": 0,
+  "extra": "signal=SIGTERM to pytest pid; rc=-15; chrome_started=True; during: new hm dirs=['hm-r-4d4g6tgs'], launch dirs inside=[], my chrome procs=0; log tail="
+ },
+ {
+  "tag": "b_sigint_group",
+  "tmpdir": "/tmp/t6d14-LLLLLLLLLLLLLLLLLL",
+  "tmpdir_len": 29,
+  "new_tmp_hm": [],
+  "new_tmp_hm_r": [],
+  "leftover_detail": {},
+  "new_tmp_chrome": 0,
+  "new_tmp_chrome_names": [],
+  "chrome_in_private_tmpdir": [],
+  "new_chrome_procs_total": 0,
+  "new_chrome_procs_mine": 0,
+  "chrome_procs_before": 0,
+  "chrome_procs_after": 0,
+  "extra": "signal=SIGINT to process group; rc=2; chrome_started=True; during: new hm dirs=['hm-r-o0saoxfw'], launch dirs inside=[], my chrome procs=0; log tail=1 passed in 1.50s"
+ },
+ {
+  "tag": "b_sigkill_pid_info",
+  "tmpdir": "/tmp/t6d14-LLLLLLLLLLLLLLLLLL",
+  "tmpdir_len": 29,
+  "new_tmp_hm": [
+   "hm-r-44szl4_8"
+  ],
+  "new_tmp_hm_r": [
+   "hm-r-44szl4_8"
+  ],
+  "leftover_detail": {
+   "hm-r-44szl4_8": {
+    "exists": true,
+    "entries_inside": 222,
+    "bytes": 2712273,
+    "empty": false
+   }
+  },
+  "new_tmp_chrome": 0,
+  "new_tmp_chrome_names": [],
+  "chrome_in_private_tmpdir": [],
+  "new_chrome_procs_total": 0,
+  "new_chrome_procs_mine": 0,
+  "chrome_procs_before": 0,
+  "chrome_procs_after": 0,
+  "extra": "signal=SIGKILL to pytest pid; rc=-9; chrome_started=True; during: new hm dirs=['hm-r-44szl4_8'], launch dirs inside=['hm-ymkur4jk'], my chrome procs=4; log tail="
+ }
+]

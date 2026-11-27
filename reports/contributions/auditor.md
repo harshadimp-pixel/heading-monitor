@@ -38,6 +38,13 @@
 - **Final rerun:** fresh clone 03fc993, private venvs: 652/44/0 on 3.13.5/3.12.16/3.10.22; integration 37/37, 31/37 without pyserial (NOT RUN = FAIL); confirmed at b1a2153.
 - **Verdict:** verification_report.md §0.
 
+
+## 1d. D14 residual re-test (68e8d13, 2026-11-27 ~13:44–13:56 IST)
+- Independent re-verification of UI's follow-up at 68e8d13 (on top of T6's f8219df) in a fresh clone, private venvs (Python 3.13.5 and 3.10.22), private TMPDIR, ephemeral ports; shared tree left on main at 93f26d5.
+- Long TMPDIR 24/26/29/97: headless 7/7, app/tests 95/95, 0 leftovers. SIGTERM (×4 process group + pid-only) and SIGINT: 0 Chrome processes, 0 `/tmp/hm-r-*`, 0 launch dirs (the empty hm-r-* residual at b1be52e is gone). SIGKILL known gap: 0 Chrome processes, 1 `/tmp/hm-r-*` (2.59 MB).
+- Full repo: **661 passed, 44 skipped, 0 failed** on 3.13.5 and 3.10.22. No product-code change vs 93f26d5.
+- **D14 CLOSED.** Verdict unchanged: **PASS (virtual scope), pending independent Codex re-verification.** Detail: verification_report.md §2l, TEST_RESULTS.md, `reports/audit/raw/d14_68e8d13/`.
+
 ## 2. Tests actually executed (by T6, from clean `git archive` exports, venv from requirements.txt + pyserial, Python 3.13.5; v4 also on 3.12.16 and 3.10.22, see TEST_RESULTS.md)
 | Command | Commit | Result |
 |---|---|---|

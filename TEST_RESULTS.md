@@ -6,6 +6,21 @@ Every result carries an evidence label. Maintained by the Testing & Technical Au
 Environment: Linux box. Private venvs (under /workspace/audit, never /tmp/hm-venv) built from `requirements.txt` plus pyserial 3.5: Python 3.13.5 (numpy 2.5.5), 3.12.16 (numpy 2.5.5) and 3.10.22 (numpy 2.2.6), all with pytest 9.2.0 and jsonschema 4.26.0. Google Chrome 156.0.8078.47 headless with a fresh temporary profile and private per-launch TMPDIR; Node.
 Code: fresh `git clone`s or clean `git archive <sha>` exports (never the shared working tree), plus T6 `tests/` as committed with this file. Latest run by T6 on 2026-11-27, 11:54–12:17 IST (v5 final, fresh clones of 03fc993 and b1a2153).
 
+## D14 residual re-verification (branch d14 @ 68e8d13, UI follow-up): 2026-11-27, ~13:44–13:56 IST
+Code: fresh `git clone` detached at 68e8d13 (on top of f8219df; no product-code change vs b1be52e or 93f26d5). Private venvs (Python 3.13.5 and 3.10.22). Leftovers counted before/after every run: new /tmp/hm-* dirs, Chrome temp entries (in /tmp and the private TMPDIR) and headless Chrome processes. Shared tree left on main at 93f26d5. Raw: `reports/audit/raw/d14_68e8d13/`.
+
+| Test | Result | Leftovers (hm-* / Chrome temp / Chrome processes) |
+|---|---|---|
+| headless file, TMPDIR length 24 / 26 / 29 / 97 | 7 passed each | 0 / 0 / 0 each |
+| app/tests, TMPDIR length 24 / 26 / 29 / 97 | 95 passed each (was 93 at b1be52e) | 0 / 0 / 0 each |
+| SIGTERM to the pytest process group mid-run (×4) and to the pytest pid (×1) | killed (rc −15) | **0 / 0 / 0** |
+| SIGINT to the process group mid-run | interrupted (rc 2) | 0 / 0 / 0 |
+| SIGKILL to the pytest pid (info; known gap) | killed (rc −9) | 1 `/tmp/hm-r-*` (222 entries, 2.59 MB) / 0 top-level Chrome temp / **0** |
+| **Whole repo** `pytest -q -rs --junitxml` (TMPDIR length 29, Python 3.13.5) | **661 passed, 44 skipped, 0 failed** (659 + 2 D14 tests in 68e8d13) | 0 / 0 / 0 |
+| Whole repo, Python 3.10.22 (same TMPDIR) | **661 passed, 44 skipped, 0 failed** | 0 / 0 / 0 |
+
+Result: (a) still fixed; (b) SIGTERM residual closed (0 hm-r-* left); SIGKILL leftover recorded as the documented gap. **D14 CLOSED**; verdict unchanged.
+
 ## D14 re-verification (branch d14 @ b1be52e, UI fix): 2026-11-27, ~12:50–13:05 IST
 Code: fresh `git clone --branch d14` (HEAD b1be52e; no product-code change vs 93f26d5). Private venv (Python 3.13.5). Leftovers counted before/after every run: new /tmp/hm-* dirs, Chrome temp entries (in /tmp and the private TMPDIR) and headless Chrome processes. Raw: `reports/audit/raw/d14_b1be52e/`.
 

@@ -1,0 +1,18 @@
+[
+ {
+  "tag": "e_full_repo_py310",
+  "tmpdir": "/tmp/t6d14-LLLLLLLLLLLLLLLLLL",
+  "tmpdir_len": 29,
+  "new_tmp_hm": [],
+  "new_tmp_hm_r": [],
+  "leftover_detail": {},
+  "new_tmp_chrome": 0,
+  "new_tmp_chrome_names": [],
+  "chrome_in_private_tmpdir": [],
+  "new_chrome_procs_total": 0,
+  "new_chrome_procs_mine": 0,
+  "chrome_procs_before": 0,
+  "chrome_procs_after": 0,
+  "extra": "rc=0 661 passed, 44 skipped in 249.39s (0:04:09)"
+ }
+]
