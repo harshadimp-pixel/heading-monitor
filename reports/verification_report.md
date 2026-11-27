@@ -1,6 +1,6 @@
 # T6 Verification Report: v5 FINAL (D8 re-verification, badge-label decision, flake fix 3cf0d1f)
 
-Auditor: Testing & Technical Auditor (T6). Updated 2026-11-27 ~12:20 IST; D10 addendum (§2j) 12:45 IST.
+Auditor: Testing & Technical Auditor (T6). Updated 2026-11-27 ~12:20 IST; D10 addendum (§2j) 12:45 IST; D14 addendum (§2k, branch d14) ~13:05 IST.
 **Code under test:** fresh `git clone`s (porcelain-clean) or clean `git archive` exports only, never the shared working tree. Private venvs under /workspace/audit (never /tmp/hm-venv), private TMPDIR/HOME per run.
 - **Final code HEAD `03fc993`** = UI's flake fix `3cf0d1f` (on 479a72c: label + D9) + T6's D11 helper fix (tests only). Fresh clone: full suite on Python 3.13.5, 3.12.16 and 3.10.22, integration with and without pyserial, concurrent-run stress before/after the fix (§2i). No UI/firmware commit after 3cf0d1f was pending (origin checked at ~12:10 IST).
 - **Confirmation at `b1a2153`** (= 03fc993 + PM docs-only 1f3883e/83f38b7 (PROJECT_STATUS.md) + T6's D13 test-helper fix; no product-code change), fresh clone, Python 3.13.5: suite 652 passed, 44 skipped, 0 failed; integration 37/37; no-pyserial 31/37.
@@ -50,7 +50,7 @@ Open, non-blocking:
 - **F11:** the MSP UID is self-reported and spoofable; an allowlist match is administrative trust, not hardware authentication (documented; shipped allowlist empty).
 - **No hardware validation:** nothing is [HARDWARE-VERIFIED]; `reports/hardware_logs/` does not exist. The HARDWARE_VALIDATION_CHECKLIST has to be run on the real RM3100 + Matek FC before any hardware claim.
 - **L-D3 and the other v3 limitations** (LIMITATIONS below) are unchanged.
-- **D10 (MINOR, T5): CLOSED at d4f0d75** (§2j): 0 Chrome temp entries per run, against 37 (251 MB) with the old driver; full repo 656/44/0. **D14 (MINOR, T5, OPEN, test environment only):** the D10 fix makes `test_app_ui_headless.py` fail when $TMPDIR is longer than 24 characters (Chrome's socket path exceeds the AF_UNIX limit), and a SIGTERM mid-run leaves an orphaned Chrome process group plus its temp dir. The product is unaffected.
+- **D10 (MINOR, T5): CLOSED at d4f0d75** (§2j): 0 Chrome temp entries per run, against 37 (251 MB) with the old driver; full repo 656/44/0. **D14 (MINOR, T5, OPEN, test environment only):** the D10 fix makes `test_app_ui_headless.py` fail when $TMPDIR is longer than 24 characters (Chrome's socket path exceeds the AF_UNIX limit), and a SIGTERM mid-run leaves an orphaned Chrome process group plus its temp dir. The product is unaffected. **D14 update (branch d14, b1be52e, §2k):** (a) fixed; (b) leaves one empty `/tmp/hm-r-*` dir per SIGTERM → REOPENED for that residual only.
 - **PM notes:** the CHANGELOG entry for d5374a1 was added in cb93ee3 (verified). FINAL_REPORT's PRIVATE wording was fixed in d6fe98f, and its line 5 quotes this §0 verdict verbatim, including 'pending independent Codex re-verification' and 'not unconditional' (verified by T6 at d6fe98f, §2g); the untracked `pytest-of-box/` in the shared checkout (11:46 IST, ENOSPC fallback) should be removed by whoever created it.
 - **No rejected positioning, distance or GPS-independent-navigation claim** was found in the deliverables (claims_audit.md).
 
@@ -234,6 +234,29 @@ The full suite was run on 3.13.5, 3.12.16 and 3.10.22 (uv-managed CPython, free)
 - **Decision:** **D10 CLOSED** (the reported leak is gone in normal and SIGINT-interrupted runs). **D14 OPEN, MINOR, T5** (test environment only; the product is unaffected). **Verdict unchanged.**
 - **Housekeeping (T6, 12:34 IST):** removed **888** /tmp Chrome entries (**about 6.4 GB**; `/` used went from 34.8 GB to 28.3 GB) attributable to T6's own runs by timestamp: the stress loops 12:01:50–12:08:08 (entries 12:02:48–12:08:07), the b1a2153 suite's headless step (12:12:03–12:12:09, matching its junit offset), plus one `t6-chrome-*` and one `t6_d8_*` dir. Before deleting, none was held by a live process (scan of /proc fd/cwd/cmdline, and `fuser`: 0). **Left in place: 2339 entries (about 21 GB)** from 10:28 and 11:37–11:51, when T6's flake loops and other agents' runs overlapped, so they cannot be attributed. List: `raw/d10_d4f0d75/t6_tmp_cleanup_removed.txt`.
 
+## 2k. D14 re-verification on branch d14 at b1be52e (UI fix, test/docs only), 2026-11-27 ~12:50–13:05 IST
+- **Setup:** `git clone --branch d14 /workspace/heading-monitor` → HEAD **b1be52e** (checked; porcelain-clean). Private venv (Python 3.13.5). `git diff --stat 93f26d5 b1be52e` touches only `app/tests/*`, `app/README.md` and `TEAM_TRACKER.md`; **no product code changed** (the diff excluding app/tests and *.md is empty). For every run T6 counted new `/tmp/hm-*` dirs, new Chrome-type temp entries in /tmp and in the private TMPDIR, and headless Chrome processes, before and after. Evidence: `raw/d14_b1be52e/`.
+- **(a) Long TMPDIR: FIXED.**
+  | TMPDIR length | test_app_ui_headless.py | full app/tests | Leftovers (hm-* / Chrome temp / Chrome processes) |
+  |---|---|---|---|
+  | 24 | 7 passed | 93 passed | 0 / 0 / 0 |
+  | 26 | 7 passed | 93 passed | 0 / 0 / 0 |
+  | 29 (`/workspace/audit/d14/tmp.XXXX`) | 7 passed | 93 passed | 0 / 0 / 0 |
+  | 97 | 7 passed | 93 passed | 0 / 0 / 0 |
+  At d4f0d75, 26 and 29 failed 7/7. The fix puts the Chrome launch dir under a short `/tmp/hm-*` regardless of $TMPDIR (INFO: a TMPDIR-isolated run therefore still writes, and cleans, under /tmp).
+- **(b) Signals mid-run (after the first Chrome had started; Chrome processes seen during the run: 1–4):**
+  | Signal | Chrome processes left | Chrome temp / launch dirs left | hm-* left |
+  |---|---|---|---|
+  | SIGTERM to the pytest process group, run 1 | 0 | 0 | **1 empty `/tmp/hm-r-*` (0 bytes)** |
+  | SIGTERM to the process group, run 2 | 0 | 0 | **1 empty `/tmp/hm-r-*`** |
+  | SIGTERM to the process group, runs 3–4 (detailed re-run) | 0 | 0 | **1 empty `/tmp/hm-r-*` each** |
+  | SIGTERM to the pytest pid only | 0 | 0 | 1 empty `/tmp/hm-r-*` |
+  | SIGINT to the process group (×2) | 0 | 0 | **0** |
+  | SIGKILL to the pytest pid (info; documented gap) | **0** (PR_SET_PDEATHSIG works) | 1 launch dir, 2.4–2.7 MB | 1 |
+  The leftover `hm-r-*` is the module root made by the `test_app_ui_headless.py` fixture; its teardown does not run on SIGTERM. It is empty, so the impact is negligible, but the agreed criterion (0 leftover hm-* dirs) is not met. T6 removed all of its own leftovers after each run.
+- **(c) Full repo suite (TMPDIR of 29 characters): 659 passed, 44 skipped, 0 failed** (= 656 + 3 new D14 tests; same 44 skips); 0 leftovers.
+- **Decision: D14 REOPENED for the residual (b) only** (MINOR, test environment; the product is unaffected). Suggested fix: have `_on_sigterm` also remove an empty `DEFAULT_PARENT` root (or register the module root with `_cdp` for cleanup). (a) is fixed. **No new defect.** INFO: `_cdp` installs a process-wide SIGTERM handler at import, which re-raises the default action after cleanup. **Verdict unchanged.**
+
 ---
 *Sections 2a–3 below are the v3.x text, kept as history. Where they mention L-SER or say "A10c … Yes, by design", that is **superseded by D8 (§2e)**.*
 
@@ -374,7 +397,7 @@ The accel bias (0.01 g, about 0.57° of tilt) is the main contributor to the A1 
 | D8 | CRITICAL | T4 + T5 (+PM decision 1bef73e) | **CLOSED** (virtual scope; T6 reruns at 1ddd6b9 = 479a72c + T6 tests and at 03fc993 = 3cf0d1f + T6, §2e) | A serial connection was treated as proof of hardware: a fake FC on a virtual pty showed HARDWARE (previously accepted as L-SER, now withdrawn). Fixed in e37430b + F12 edc3ee0 (bridge) and e538cea + 6c1e5b5 + 479a72c (app, including the decided label). T6 found the F12 UID-truncation bug. Residual limitation F11. |
 | D9 | MINOR | T5 | **CLOSED** (479a72c, verified at 1ddd6b9 and 03fc993) | UI's pty e2e test, which expects the allowlisted badge for an emulator, was relabelled `test_e2e_virtual_pty_allowlist_mechanism_and_F11_spoof_limitation_not_hardware_validation` (F11 limitation demonstration, not hardware validation). |
 | D10 | MINOR | T5 | **CLOSED** (fix d4f0d75, verified by T6, §2j) | `app/tests/test_app_ui_headless.py` (CDP driver `_cdp.py`) leaves about 38 headless-Chrome temp dirs (about 319 MB) in $TMPDIR per run (measured with a private TMPDIR). On the shared box this helped fill `/` at about 11:45 IST. Suggested fix: launch Chrome with `env={**os.environ, 'TMPDIR': <private tmp>}` and remove it afterwards. Product unaffected. |
-| D14 | MINOR | T5 | **OPEN** (test environment only) | Found verifying D10 at d4f0d75. (a) `test_app_ui_headless.py` fails 7/7 ('headless Chrome did not start DevTools') when $TMPDIR is longer than 24 characters: the nested `hm-cdp-root-*/hm-cdp-*/tmp` path pushes Chrome's SingletonSocket past the 107-byte AF_UNIX limit (length 24 passes, 26 fails). (b) SIGTERM during a run bypasses atexit and leaves 1 launch dir (59 MB) and 15 orphaned Chrome processes; SIGINT is clean. Suggested fix: a shorter Chrome TMPDIR with no extra nesting; a SIGTERM handler or PR_SET_PDEATHSIG. |
+| D14 | MINOR | T5 | **REOPENED** (b1be52e on branch d14: (a) fixed; (b) residual = one empty /tmp/hm-r-* dir per SIGTERM; §2k) | Found verifying D10 at d4f0d75. (a) `test_app_ui_headless.py` fails 7/7 ('headless Chrome did not start DevTools') when $TMPDIR is longer than 24 characters: the nested `hm-cdp-root-*/hm-cdp-*/tmp` path pushes Chrome's SingletonSocket past the 107-byte AF_UNIX limit (length 24 passes, 26 fails). (b) SIGTERM during a run bypasses atexit and leaves 1 launch dir (59 MB) and 15 orphaned Chrome processes; SIGINT is clean. Suggested fix: a shorter Chrome TMPDIR with no extra nesting; a SIGTERM handler or PR_SET_PDEATHSIG. |
 | D11 | MINOR | T6 | **CLOSED** (self-reported; 03fc993) | T6's headless-Chrome helpers (test_t6_d8_provenance `_dom`, integration_run `dom`) leaked about 36 MB per launch into /tmp; T6's flake loop added about 20 GB. Each launch now uses a private TMPDIR + profile that is removed afterwards; 0 leftovers verified (integration at 03fc993: TMPDIR empty after the run). |
 | D12 | MAJOR | T5 | **CLOSED** (fix 3cf0d1f; verified by T6 at 03fc993, §2i) | Recording file names had 1 s resolution and were opened with 'w': two app instances in one checkout that start recording in the same second write the same file (silent data loss) → app/tests flake (HTTP 404). T6 repro: rec_race 5/5 collisions and 4/12 concurrent app/tests runs failing at 1ddd6b9 → 0/5 and 0/12 at 03fc993. |
 | D13 | MINOR | T6 | **CLOSED** (self-reported; b1a2153) | When `/` is full, tempfile/pytest fall back to the CWD; T6's repo-copy helpers then copied the repo into itself (recursive `shutil.Error`), which amplified UI's 11:45–11:48 IST burst. The copy now ignores T6's own temp dirs; repro with TMPDIR=<repo>: 15 passed/15 errors → 30 passed. |

@@ -1,0 +1,54 @@
+[
+ {
+  "tag": "a_len29_headless",
+  "tmpdir": "/workspace/audit/d14/tmp.IDmW",
+  "tmpdir_len": 29,
+  "new_tmp_hm": [],
+  "new_tmp_chrome": 0,
+  "chrome_in_private_tmpdir": [],
+  "new_chrome_procs_total": 0,
+  "new_chrome_procs_mine": 0,
+  "chrome_procs_before": 0,
+  "chrome_procs_after": 0,
+  "extra": "rc=0 7 passed in 7.76s"
+ },
+ {
+  "tag": "a_len29_apptests",
+  "tmpdir": "/workspace/audit/d14/tmp.IDmW",
+  "tmpdir_len": 29,
+  "new_tmp_hm": [],
+  "new_tmp_chrome": 0,
+  "chrome_in_private_tmpdir": [],
+  "new_chrome_procs_total": 0,
+  "new_chrome_procs_mine": 0,
+  "chrome_procs_before": 0,
+  "chrome_procs_after": 0,
+  "extra": "rc=0 93 passed in 44.81s"
+ },
+ {
+  "tag": "a_len97_headless",
+  "tmpdir": "/workspace/audit/d14/LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+  "tmpdir_len": 97,
+  "new_tmp_hm": [],
+  "new_tmp_chrome": 0,
+  "chrome_in_private_tmpdir": [],
+  "new_chrome_procs_total": 0,
+  "new_chrome_procs_mine": 0,
+  "chrome_procs_before": 0,
+  "chrome_procs_after": 0,
+  "extra": "rc=0 7 passed in 7.38s"
+ },
+ {
+  "tag": "a_len97_apptests",
+  "tmpdir": "/workspace/audit/d14/LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL",
+  "tmpdir_len": 97,
+  "new_tmp_hm": [],
+  "new_tmp_chrome": 0,
+  "chrome_in_private_tmpdir": [],
+  "new_chrome_procs_total": 0,
+  "new_chrome_procs_mine": 0,
+  "chrome_procs_before": 0,
+  "chrome_procs_after": 0,
+  "extra": "rc=0 93 passed in 35.23s"
+ }
+]

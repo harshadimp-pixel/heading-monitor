@@ -6,6 +6,20 @@ Every result carries an evidence label. Maintained by the Testing & Technical Au
 Environment: Linux box. Private venvs (under /workspace/audit, never /tmp/hm-venv) built from `requirements.txt` plus pyserial 3.5: Python 3.13.5 (numpy 2.5.5), 3.12.16 (numpy 2.5.5) and 3.10.22 (numpy 2.2.6), all with pytest 9.2.0 and jsonschema 4.26.0. Google Chrome 156.0.8078.47 headless with a fresh temporary profile and private per-launch TMPDIR; Node.
 Code: fresh `git clone`s or clean `git archive <sha>` exports (never the shared working tree), plus T6 `tests/` as committed with this file. Latest run by T6 on 2026-11-27, 11:54–12:17 IST (v5 final, fresh clones of 03fc993 and b1a2153).
 
+## D14 re-verification (branch d14 @ b1be52e, UI fix): 2026-11-27, ~12:50–13:05 IST
+Code: fresh `git clone --branch d14` (HEAD b1be52e; no product-code change vs 93f26d5). Private venv (Python 3.13.5). Leftovers counted before/after every run: new /tmp/hm-* dirs, Chrome temp entries (in /tmp and the private TMPDIR) and headless Chrome processes. Raw: `reports/audit/raw/d14_b1be52e/`.
+
+| Test | Result | Leftovers (hm-* / Chrome temp / Chrome processes) |
+|---|---|---|
+| headless file, TMPDIR length 24 / 26 / 29 / 97 | 7 passed each | 0 / 0 / 0 each |
+| app/tests, TMPDIR length 24 / 26 / 29 / 97 | 93 passed each | 0 / 0 / 0 each |
+| SIGTERM to the pytest process group mid-run (×4) and to the pytest pid (×1) | killed (rc −15) | **1 empty /tmp/hm-r-* each** / 0 / 0 |
+| SIGINT to the process group mid-run (×2) | interrupted | 0 / 0 / 0 |
+| SIGKILL to the pytest pid (info) | killed | 1 / 1 launch dir (2.4–2.7 MB) / **0** |
+| **Whole repo** `pytest -q -rs --junitxml` (TMPDIR length 29) | **659 passed, 44 skipped, 0 failed** (656 + 3 D14 tests) | 0 / 0 / 0 |
+
+Result: (a) fixed; **D14 REOPENED** for the residual (b) (one empty hm-r-* dir per SIGTERM); verdict unchanged.
+
 ## D10 re-verification (UI fix d4f0d75): 2026-11-27, 12:31–12:42 IST
 Code: fresh `git clone` of d4f0d75 (= origin/main, test/docs only) and a baseline clone of 4bcba22 (old `_cdp.py`). Private venv (Python 3.13.5), private `TMPDIR=/tmp/t6d10.XXXX` per run. Raw: `reports/audit/raw/d10_d4f0d75/`.
 

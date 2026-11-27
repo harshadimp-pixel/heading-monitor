@@ -1,0 +1,17 @@
+[
+ {
+  "tag": "b3_sigkill_pid_info",
+  "tmpdir": "/workspace/audit/d14/tmp.UtQo",
+  "tmpdir_len": 29,
+  "new_tmp_hm": [
+   "hm-r-5rbwga76"
+  ],
+  "new_tmp_chrome": 0,
+  "chrome_in_private_tmpdir": [],
+  "new_chrome_procs_total": 0,
+  "new_chrome_procs_mine": 0,
+  "chrome_procs_before": 0,
+  "chrome_procs_after": 0,
+  "extra": "signal=SIGKILL to pytest pid; rc=-9; during: new hm dirs=['hm-r-5rbwga76'], launch dirs inside=['hm-dqzhlk_m'], my chrome procs=4; log tail="
+ }
+]

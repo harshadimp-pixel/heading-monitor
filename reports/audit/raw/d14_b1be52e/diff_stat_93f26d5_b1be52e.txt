@@ -1,0 +1,7 @@
+ TEAM_TRACKER.md                      |   5 +-
+ app/README.md                        |  46 +++++++-
+ app/tests/_cdp.py                    | 133 +++++++++++++++++++---
+ app/tests/test_app_d10_chrome_tmp.py |   2 +-
+ app/tests/test_app_d14_chrome_tmp.py | 210 +++++++++++++++++++++++++++++++++++
+ app/tests/test_app_ui_headless.py    |   2 +-
+ 6 files changed, 376 insertions(+), 22 deletions(-)

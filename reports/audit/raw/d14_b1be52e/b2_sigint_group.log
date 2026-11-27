@@ -1,0 +1,5 @@
+.
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! KeyboardInterrupt !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+/workspace/audit/d14/clone/app/tests/_cdp.py:238: KeyboardInterrupt
+(to show a full traceback on KeyboardInterrupt use --full-trace)
+1 passed in 1.44s

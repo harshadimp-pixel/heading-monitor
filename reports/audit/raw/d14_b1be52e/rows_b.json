@@ -1,0 +1,75 @@
+[
+ {
+  "tag": "b_sigterm_group_1",
+  "tmpdir": "/workspace/audit/d14/tmp.dmVr",
+  "tmpdir_len": 29,
+  "new_tmp_hm": [
+   "hm-r-i_hsj1z2"
+  ],
+  "new_tmp_chrome": 0,
+  "chrome_in_private_tmpdir": [],
+  "new_chrome_procs_total": 0,
+  "new_chrome_procs_mine": 0,
+  "chrome_procs_before": 0,
+  "chrome_procs_after": 0,
+  "extra": "signal=SIGTERM to process group; rc=-15; during: new hm dirs=['hm-r-i_hsj1z2'], my chrome procs=0; log tail=."
+ },
+ {
+  "tag": "b_sigterm_group_2",
+  "tmpdir": "/workspace/audit/d14/tmp.gVZl",
+  "tmpdir_len": 29,
+  "new_tmp_hm": [
+   "hm-r-9latpgcg"
+  ],
+  "new_tmp_chrome": 0,
+  "chrome_in_private_tmpdir": [],
+  "new_chrome_procs_total": 0,
+  "new_chrome_procs_mine": 0,
+  "chrome_procs_before": 0,
+  "chrome_procs_after": 0,
+  "extra": "signal=SIGTERM to process group; rc=-15; during: new hm dirs=['hm-r-9latpgcg'], my chrome procs=0; log tail=."
+ },
+ {
+  "tag": "b_sigterm_pid_only",
+  "tmpdir": "/workspace/audit/d14/tmp.hMId",
+  "tmpdir_len": 29,
+  "new_tmp_hm": [
+   "hm-r-xvz5wrte"
+  ],
+  "new_tmp_chrome": 0,
+  "chrome_in_private_tmpdir": [],
+  "new_chrome_procs_total": 0,
+  "new_chrome_procs_mine": 0,
+  "chrome_procs_before": 0,
+  "chrome_procs_after": 0,
+  "extra": "signal=SIGTERM to pytest pid; rc=-15; during: new hm dirs=['hm-r-xvz5wrte'], my chrome procs=1; log tail=."
+ },
+ {
+  "tag": "b_sigint_group",
+  "tmpdir": "/workspace/audit/d14/tmp.wsZX",
+  "tmpdir_len": 29,
+  "new_tmp_hm": [],
+  "new_tmp_chrome": 0,
+  "chrome_in_private_tmpdir": [],
+  "new_chrome_procs_total": 0,
+  "new_chrome_procs_mine": 0,
+  "chrome_procs_before": 0,
+  "chrome_procs_after": 0,
+  "extra": "signal=SIGINT to process group; rc=2; during: new hm dirs=['hm-r-wrmuu2rl'], my chrome procs=0; log tail=1 passed in 1.49s"
+ },
+ {
+  "tag": "b_sigkill_pid_info",
+  "tmpdir": "/workspace/audit/d14/tmp.IRrU",
+  "tmpdir_len": 29,
+  "new_tmp_hm": [
+   "hm-r-zjx6267d"
+  ],
+  "new_tmp_chrome": 0,
+  "chrome_in_private_tmpdir": [],
+  "new_chrome_procs_total": 0,
+  "new_chrome_procs_mine": 0,
+  "chrome_procs_before": 0,
+  "chrome_procs_after": 0,
+  "extra": "signal=SIGKILL to pytest pid; rc=-9; during: new hm dirs=['hm-r-zjx6267d'], my chrome procs=0; log tail=."
+ }
+]

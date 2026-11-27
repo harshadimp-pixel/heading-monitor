@@ -1,0 +1,11 @@
+{"tag": "a_len24_headless", "tmpdir": "/tmp/t6d14-LLLLLLLLLLLLL", "tmpdir_len": 24, "new_tmp_hm": [], "new_tmp_chrome": 0, "chrome_in_private_tmpdir": [], "new_chrome_procs_total": 0, "new_chrome_procs_mine": 0, "chrome_procs_before": 0, "chrome_procs_after": 0, "extra": "rc=0 7 passed in 9.69s"}
+{"tag": "a_len24_apptests", "tmpdir": "/tmp/t6d14-LLLLLLLLLLLLL", "tmpdir_len": 24, "new_tmp_hm": [], "new_tmp_chrome": 0, "chrome_in_private_tmpdir": [], "new_chrome_procs_total": 0, "new_chrome_procs_mine": 0, "chrome_procs_before": 0, "chrome_procs_after": 0, "extra": "rc=0 93 passed in 36.49s"}
+{"tag": "a_len26_headless", "tmpdir": "/tmp/t6d14-LLLLLLLLLLLLLLL", "tmpdir_len": 26, "new_tmp_hm": [], "new_tmp_chrome": 0, "chrome_in_private_tmpdir": [], "new_chrome_procs_total": 0, "new_chrome_procs_mine": 0, "chrome_procs_before": 0, "chrome_procs_after": 0, "extra": "rc=0 7 passed in 8.45s"}
+{"tag": "a_len26_apptests", "tmpdir": "/tmp/t6d14-LLLLLLLLLLLLLLL", "tmpdir_len": 26, "new_tmp_hm": [], "new_tmp_chrome": 0, "chrome_in_private_tmpdir": [], "new_chrome_procs_total": 0, "new_chrome_procs_mine": 0, "chrome_procs_before": 0, "chrome_procs_after": 0, "extra": "rc=0 93 passed in 30.31s"}
+Traceback (most recent call last):
+  File "/workspace/audit/d14/harness.py", line 69, in <module>
+    P=mkP(n)
+  File "/workspace/audit/d14/harness.py", line 18, in mkP
+    import tempfile; P=tempfile.mkdtemp(prefix="tmp.",dir="/workspace/audit/d14"); assert len(P)==29,P; return P
+                                                                                          ^^^^^^^^^^
+AssertionError: /workspace/audit/d14/tmp.ck01ion8
