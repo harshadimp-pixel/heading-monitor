@@ -16,7 +16,10 @@ exceed the 107-byte AF_UNIX limit. The planned socket path is checked and a clea
 if it would still be too long. (b) Chrome is started in its own process group with
 prctl(PR_SET_PDEATHSIG, SIGKILL) so it dies if the test process dies; a SIGTERM handler cleans the
 live pages (kill the group, remove the dir) and then re-raises SIGTERM. atexit remains as backup.
-A SIGKILLed test process still cannot remove the directory (Chrome itself is killed via PDEATHSIG).
+Private parent/roots created by tests (e.g. the headless module's /tmp/hm-r-* dir) must be
+register_root()'d so the same SIGTERM/atexit path removes them; fixture teardown alone does not
+run on SIGTERM. A SIGKILLed test process still cannot remove the directory (Chrome itself is
+killed via PDEATHSIG).
 """
 import atexit
 import base64
@@ -40,9 +43,11 @@ AF_UNIX_MAX = 107                  # sockaddr_un.sun_path usable bytes (108 incl
 # Chrome 156 writes $TMPDIR/.com.google.Chrome.<6 chars>/SingletonSocket
 _SOCKET_TAIL = os.path.join(".com.google.Chrome.XXXXXX", "SingletonSocket")
 _LIVE = set()                      # pages not yet closed; cleaned by the atexit / SIGTERM handlers
+_OWNED_ROOTS = set()               # test-created parent dirs (hm-r-*, hm-d10-test-*, …) also cleaned then
 DEFAULT_PARENT = None              # optional short override used by tests; ignored when it would be too long
 _SIGTERM_INSTALLED = False
 _PREV_SIGTERM = signal.SIG_DFL
+_PROTECTED_ROOTS = {os.path.abspath("/"), os.path.abspath("/tmp"), os.path.abspath("/var/tmp")}
 
 
 def chrome_env(tmpdir):
@@ -118,15 +123,51 @@ def _chrome_preexec():
         pass
 
 
+def register_root(path):
+    """Record a test-created parent/root so SIGTERM and atexit remove it (D14 residual).
+
+    Fixture teardown does not run on SIGTERM, which left an empty /tmp/hm-r-* after every
+    interrupted headless run. Only subdirectories of /tmp (never /tmp itself) may be registered.
+    """
+    if not path:
+        raise ValueError("register_root requires a path")
+    path = os.path.abspath(path)
+    if path in _PROTECTED_ROOTS or path == os.path.abspath(SHORT_BASE):
+        raise ValueError(f"refusing to register protected path {path}")
+    if not path.startswith(os.path.abspath(SHORT_BASE) + os.sep):
+        raise ValueError(f"register_root only accepts directories under {SHORT_BASE}: {path}")
+    _OWNED_ROOTS.add(path)
+    return path
+
+
+def unregister_root(path):
+    """Drop a root after a fixture has already removed it (normal teardown)."""
+    if path:
+        _OWNED_ROOTS.discard(os.path.abspath(path))
+
+
 def _cleanup_live():
+    """Close live HeadlessPage objects only (does not remove registered roots)."""
     for page in list(_LIVE):
         page.close()
 
 
+def _cleanup_owned_roots():
+    for path in list(_OWNED_ROOTS):
+        shutil.rmtree(path, ignore_errors=True)
+        _OWNED_ROOTS.discard(path)
+
+
+def _cleanup_all():
+    """Pages first, then registered parent/roots. Used by atexit and the SIGTERM handler."""
+    _cleanup_live()
+    _cleanup_owned_roots()
+
+
 def _on_sigterm(signum, frame):
-    """D14b: SIGTERM skips atexit; clean live Chrome groups + dirs, then restore default and re-raise."""
+    """D14b: SIGTERM skips atexit; clean live Chrome groups, launch dirs and registered roots, then re-raise."""
     try:
-        _cleanup_live()
+        _cleanup_all()
     finally:
         prev = _PREV_SIGTERM
         if prev in (None, signal.SIG_DFL, signal.SIG_IGN) or prev is _on_sigterm:
@@ -145,7 +186,7 @@ def _install_sigterm_handler():
     _SIGTERM_INSTALLED = True
 
 
-atexit.register(_cleanup_live)
+atexit.register(_cleanup_all)
 _install_sigterm_handler()
 
 

@@ -21,12 +21,14 @@ pytestmark = pytest.mark.skipif(CHROME is None, reason="no headless Chrome/Chrom
 def _private_chrome_root():
     """D10: every Chrome launch in this module goes under one private root; after the module it must be empty."""
     root = tempfile.mkdtemp(prefix="hm-r-", dir="/tmp")  # D14: short path, ignore a long $TMPDIR
+    _cdp.register_root(root)  # SIGTERM skips fixture teardown; the handler must remove this root
     prev, _cdp.DEFAULT_PARENT = _cdp.DEFAULT_PARENT, root
     try:
         yield root
     finally:
         _cdp.DEFAULT_PARENT = prev
-        left = os.listdir(root)
+        left = os.listdir(root) if os.path.isdir(root) else []
+        _cdp.unregister_root(root)
         shutil.rmtree(root, ignore_errors=True)
         assert left == [], f"D10: Chrome launch dirs left behind: {left}"
 REMOVED = ("latValue", "lonValue", "cogValue", "speedValue")

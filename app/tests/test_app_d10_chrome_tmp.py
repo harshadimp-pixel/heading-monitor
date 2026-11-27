@@ -28,10 +28,15 @@ def _alive(pid):
 @pytest.fixture
 def parent():
     d = tempfile.mkdtemp(prefix="hm-d10-test-", dir="/tmp")  # D14: short base, ignore a long $TMPDIR
-    yield d
-    left = os.listdir(d)
-    os.rmdir(d) if not left else None
-    assert left == [], f"leftovers in private parent: {left}"
+    _cdp.register_root(d)  # same SIGTERM gap as the headless hm-r-* root
+    try:
+        yield d
+    finally:
+        left = os.listdir(d) if os.path.isdir(d) else []
+        _cdp.unregister_root(d)
+        if os.path.isdir(d):
+            os.rmdir(d) if not left else None
+        assert left == [], f"leftovers in private parent: {left}"
 
 
 def test_chrome_temp_files_go_to_private_tmpdir_and_are_removed(parent):

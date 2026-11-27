@@ -286,12 +286,16 @@ D10 helper (product unaffected).
   with `prctl(PR_SET_PDEATHSIG, SIGKILL)` via `preexec_fn` (ctypes libc, Linux) and keeps its own process group.
   A SIGTERM handler in `_cdp.py` kills that group, removes the dir, then restores the default handler and re-raises
   SIGTERM. The `atexit` backup is unchanged. Headless and D10 test fixtures also create their private roots under
-  `/tmp`.
+  `/tmp` and `register_root()` them so the SIGTERM/atexit path removes those roots too (fixture teardown does not
+  run on SIGTERM).
 * **Tests:** `test_app_d14_chrome_tmp.py`:
   * a long `$TMPDIR` (>60 characters) is not used as the launch base, and an unusable path fails with an AF_UNIX error;
   * `HeadlessPage` still launches successfully with that long `$TMPDIR`, writing under `/tmp/hm-*` only;
-  * SIGTERM mid-run of a subprocess that launched Chrome leaves no launch dir and no surviving processes from that
-    run (tracked by the PID/pgid and path the test started; no pattern `pkill`).
+  * `register_root` is removed by the SIGTERM/atexit cleanup, and `/tmp` itself cannot be registered;
+  * SIGTERM mid-run of a subprocess that launched Chrome leaves no launch dir, no `hm-r-*` root, and no surviving
+    processes from that run (tracked by the PID/pgid and path the test started; no pattern `pkill`);
+  * SIGTERM of a real `pytest` run of `test_app_ui_headless.py` mid-run leaves no `hm-r-*` dir created by that run
+    (path tracked by a before/after listing, not by deleting other agents' dirs).
 * **Measured** (branch `d14`, 2026-11-27, 12:53–12:57 IST): eight full `app/tests` runs, all passed, 0 leftover
   `hm-*` launch dirs or Chrome processes from these runs:
   * system python, default TMPDIR: 90 passed, 3 skipped ×2;
@@ -300,6 +304,19 @@ D10 helper (product unaffected).
   * pyserial venv, TMPDIR length 97: 93 passed ×2.
   The long TMPDIR contained only pytest's own `pytest-of-box` directory (no Chrome files). The SIGTERM and long-TMPDIR
   regression tests passed in every run.
+* **Re-opened residual (Auditor, 2026-11-27 ~13:05 IST, §2k at b1be52e):** long TMPDIR was confirmed fixed, and
+  SIGTERM already killed Chrome and removed launch dirs, but every SIGTERM run (5/5) left one empty `/tmp/hm-r-*`
+  created by the `test_app_ui_headless.py` fixture (teardown does not run on SIGTERM). The same gap existed for the
+  D10 `hm-d10-test-*` parent and the D14 wrappers. Those roots are now `register_root()`'d and removed by the
+  SIGTERM/atexit cleanup.
+* **Measured** (branch `d14` follow-up, 2026-11-27, 13:31–13:36 IST): the two SIGTERM regression tests passed 5/5
+  with 0 leftover `hm-r-*` dirs or Chrome processes from those runs. Eight full `app/tests` runs, all passed, 0
+  leftover `hm-*` dirs or Chrome processes from these runs:
+  * system python, default TMPDIR: 92 passed, 3 skipped ×2;
+  * system python, TMPDIR length 97: 92 passed, 3 skipped ×2;
+  * pyserial venv, default TMPDIR: 95 passed ×2;
+  * pyserial venv, TMPDIR length 97: 95 passed ×2.
+  The long TMPDIR contained only pytest's own `pytest-of-box` directory (no Chrome files).
 
 The headless-Chrome DOM tests are deterministic:
 * Chrome is driven over the DevTools protocol (stdlib only, `app/tests/_cdp.py`) on the **real clock**. There is no
@@ -357,7 +374,8 @@ The headless-Chrome DOM tests are deterministic:
     connect. The `device_identity` key names follow docs/firmware/D8_PROVENANCE.md; ARCHITECTURE.md D8 does not
     list them. The bridge's Python loader is imported directly although ARCHITECTURE lists only its CLI.
 12. **Headless-test cleanup after SIGKILL (D14 residual, test environment only).** A SIGTERM of the test process
-    now cleans the Chrome process group and launch dir (handler in `app/tests/_cdp.py`). A SIGKILL of the test
-    process still cannot remove the directory. On Linux the Chrome process is killed via `prctl(PR_SET_PDEATHSIG,
-    SIGKILL)`; a leftover `/tmp/hm-*` dir may remain. `prctl` is Linux-only; on other platforms a SIGKILLed parent
-    can also leave the Chrome group. The product app is unaffected.
+    now cleans the Chrome process group, the launch dir, and any `register_root()`'d parent (including the
+    headless module's `/tmp/hm-r-*` root). A SIGKILL of the test process still cannot remove those directories
+    (no user-space handler runs). On Linux the Chrome process is killed via `prctl(PR_SET_PDEATHSIG, SIGKILL)`; a
+    leftover `/tmp/hm-*` or `/tmp/hm-r-*` dir may remain. `prctl` is Linux-only; on other platforms a SIGKILLed
+    parent can also leave the Chrome group. The product app is unaffected.

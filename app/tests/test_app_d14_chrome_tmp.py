@@ -6,9 +6,13 @@ HeadlessPage now puts the launch dir under a short base (/tmp) and checks the pl
 
 D14b: SIGTERM of the test process skipped atexit and left the launch dir plus the Chrome process
 group. A SIGTERM handler now cleans those up (and prctl PR_SET_PDEATHSIG kills Chrome if the parent
-dies). Tests track only the PID/pgid and directory they started — no pattern pkill.
+dies). The headless module's /tmp/hm-r-* root is register_root()'d so the same handler removes it
+(fixture teardown does not run on SIGTERM). Tests track only the PID/pgid and directory they
+started — no pattern pkill.
 """
 import os
+import select
+import shutil
 import signal
 import subprocess
 import sys
@@ -27,10 +31,14 @@ from ._cdp import (
     _planned_len_for_base,
     _usable_base,
     planned_socket_len,
+    register_root,
+    unregister_root,
 )
 
 # Path-length tests run without Chrome; launch/SIGTERM tests skip when it is missing.
 _NO_CHROME = CHROME is None
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def _alive(pid):
@@ -39,6 +47,38 @@ def _alive(pid):
         return True
     except ProcessLookupError:
         return False
+
+
+def _pid_exists(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+
+
+def _pids_touching(path):
+    """PIDs whose cwd or cmdline contains this exact path. Read-only; does not signal anyone."""
+    found = []
+    path = os.path.abspath(path)
+    try:
+        entries = os.listdir("/proc")
+    except OSError:
+        return found
+    for name in entries:
+        if not name.isdigit():
+            continue
+        pid = int(name)
+        try:
+            cmdline = open(f"/proc/{pid}/cmdline", "rb").read().decode("utf-8", "replace")
+            cwd = os.readlink(f"/proc/{pid}/cwd")
+        except (FileNotFoundError, PermissionError, ProcessLookupError, OSError):
+            continue
+        if path in cmdline or cwd == path or cwd.startswith(path + os.sep):
+            found.append(pid)
+    return found
 
 
 def _restore_tmp_env(saved):
@@ -58,11 +98,24 @@ def _long_tmpdir(parent, length=80):
     return path
 
 
+def _owned_wrapper(prefix):
+    d = tempfile.mkdtemp(prefix=prefix, dir="/tmp")
+    register_root(d)
+    return d
+
+
+def _drop_wrapper(d):
+    if not d:
+        return
+    unregister_root(d)
+    shutil.rmtree(d, ignore_errors=True)
+
+
 def test_usable_base_ignores_long_tmpdir_and_rejects_unusable_base():
     """No Chrome needed: a long $TMPDIR is not used, and a still-too-long base fails clearly."""
     saved = {k: os.environ.get(k) for k in ("TMPDIR", "TMP", "TEMP")}
     prev = _cdp.DEFAULT_PARENT
-    wrapper = tempfile.mkdtemp(prefix="hm-d14-base-", dir="/tmp")
+    wrapper = _owned_wrapper("hm-d14-base-")
     try:
         long_tmp = _long_tmpdir(wrapper, 80)
         assert len(long_tmp) > 60
@@ -81,14 +134,28 @@ def test_usable_base_ignores_long_tmpdir_and_rejects_unusable_base():
     finally:
         _cdp.DEFAULT_PARENT = prev
         _restore_tmp_env(saved)
-        import shutil
-        shutil.rmtree(wrapper, ignore_errors=True)
+        _drop_wrapper(wrapper)
+
+
+def test_register_root_is_removed_by_cleanup_all_and_rejects_tmp():
+    """Registered parent/roots are removed by the SIGTERM/atexit cleanup; /tmp itself is refused."""
+    d = tempfile.mkdtemp(prefix="hm-d14-reg-", dir="/tmp")
+    register_root(d)
+    open(os.path.join(d, "marker"), "w").close()
+    try:
+        _cdp._cleanup_all()
+        assert not os.path.exists(d)
+        with pytest.raises(ValueError, match="protected"):
+            register_root("/tmp")
+    finally:
+        unregister_root(d)
+        shutil.rmtree(d, ignore_errors=True)
 
 
 @pytest.mark.skipif(_NO_CHROME, reason="no headless Chrome/Chromium available")
 def test_launch_succeeds_when_tmpdir_is_long():
     """D14a: $TMPDIR > 60 characters still launches; files go under /tmp/hm-*, not the long TMPDIR."""
-    wrapper = tempfile.mkdtemp(prefix="hm-d14-long-", dir="/tmp")
+    wrapper = _owned_wrapper("hm-d14-long-")
     saved = {k: os.environ.get(k) for k in ("TMPDIR", "TMP", "TEMP")}
     prev = _cdp.DEFAULT_PARENT
     box = None
@@ -124,50 +191,47 @@ def test_launch_succeeds_when_tmpdir_is_long():
             except (ProcessLookupError, PermissionError):
                 pass
         if box:
-            import shutil
             shutil.rmtree(box, ignore_errors=True)
-        import shutil
-        shutil.rmtree(wrapper, ignore_errors=True)
+        _drop_wrapper(wrapper)
 
 
 @pytest.mark.skipif(_NO_CHROME, reason="no headless Chrome/Chromium available")
 def test_sigterm_mid_run_leaves_no_dir_or_chrome_processes():
-    """D14b: SIGTERM of a child that launched Chrome leaves no dir and no processes from that run."""
-    parent = tempfile.mkdtemp(prefix="hm-d14-term-", dir="/tmp")
-    root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    """D14b: SIGTERM of a child that launched Chrome leaves no launch dir, no hm-r-* root, no processes."""
     code = (
-        "import sys, time; sys.path.insert(0, %r); from app.tests._cdp import HeadlessPage;"
-        "p = HeadlessPage('about:blank', parent=%r);"
-        "print(p.proc.pid, p.box, flush=True);"
+        "import sys, time, tempfile; sys.path.insert(0, %r);"
+        "from app.tests import _cdp;"
+        "from app.tests._cdp import HeadlessPage, register_root;"
+        "root = tempfile.mkdtemp(prefix='hm-r-', dir='/tmp');"
+        "register_root(root); _cdp.DEFAULT_PARENT = root;"
+        "p = HeadlessPage('about:blank');"
+        "print(p.proc.pid, p.box, root, flush=True);"
         "time.sleep(120)"
-    ) % (root, parent)
+    ) % (REPO,)
     proc = subprocess.Popen(
         [sys.executable, "-c", code],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
     )
-    pgid = box = None
+    pgid = box = root = None
     try:
         t0 = time.time()
         line = ""
-        # Read the one line the child prints once Chrome is up.
         while time.time() - t0 < 60:
             if proc.poll() is not None:
                 err = proc.stderr.read() if proc.stderr else ""
                 raise AssertionError(f"child exited early rc={proc.returncode}: {err}")
-            # Don't block forever: peek by using a short timeout via a short stdout read with select.
-            import select
             r, _, _ = select.select([proc.stdout], [], [], 0.2)
             if r:
                 line = proc.stdout.readline()
                 if line:
                     break
-        assert line, "child did not report pid and launch dir"
+        assert line, "child did not report pid, launch dir and hm-r-* root"
         parts = line.split()
-        pgid = int(parts[0])
-        box = parts[1]
+        pgid, box, root = int(parts[0]), parts[1], parts[2]
         assert os.path.exists(box), "launch dir missing before SIGTERM"
+        assert os.path.isdir(root) and os.path.basename(root).startswith("hm-r-"), root
         assert _alive(pgid), "Chrome group not running before SIGTERM"
         os.kill(proc.pid, signal.SIGTERM)
         try:
@@ -177,13 +241,12 @@ def test_sigterm_mid_run_leaves_no_dir_or_chrome_processes():
             proc.wait(timeout=10)
             raise AssertionError("child did not exit after SIGTERM")
         assert rc == -signal.SIGTERM or rc == 128 + signal.SIGTERM, f"unexpected child rc={rc}"
-        # Give stragglers a moment; the handler should already have cleaned up.
         deadline = time.time() + 5
-        while time.time() < deadline and (os.path.exists(box) or _alive(pgid)):
+        while time.time() < deadline and (os.path.exists(box) or os.path.exists(root) or _alive(pgid)):
             time.sleep(0.1)
         assert not os.path.exists(box), f"launch dir left after SIGTERM: {box}"
+        assert not os.path.exists(root), f"hm-r-* root left after SIGTERM: {root}"
         assert not _alive(pgid), f"Chrome process group {pgid} still alive after SIGTERM"
-        assert os.listdir(parent) == [], f"leftovers in private parent: {os.listdir(parent)}"
     finally:
         if proc.poll() is None:
             try:
@@ -200,11 +263,91 @@ def test_sigterm_mid_run_leaves_no_dir_or_chrome_processes():
             except (ProcessLookupError, PermissionError):
                 pass
         if box:
-            import shutil
             shutil.rmtree(box, ignore_errors=True)
-        import shutil
-        shutil.rmtree(parent, ignore_errors=True)
+        if root:
+            shutil.rmtree(root, ignore_errors=True)
         if proc.stdout:
             proc.stdout.close()
         if proc.stderr:
             proc.stderr.close()
+
+
+@pytest.mark.skipif(_NO_CHROME, reason="no headless Chrome/Chromium available")
+def test_sigterm_of_headless_module_leaves_no_hm_r_root():
+    """D14 residual: SIGTERM of pytest mid-run must remove the fixture's hm-r-* root (this run's path only)."""
+    before = {n for n in os.listdir("/tmp") if n.startswith("hm-r-")}
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+         "app/tests/test_app_ui_headless.py::test_dashboard_renders_in_headless_chrome"],
+        cwd=REPO,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    )
+    root = None
+    tracked = []
+    try:
+        t0 = time.time()
+        while time.time() - t0 < 30:
+            now = {n for n in os.listdir("/tmp") if n.startswith("hm-r-")}
+            for name in now - before:
+                cand = os.path.join("/tmp", name)
+                try:
+                    kids = os.listdir(cand)
+                except FileNotFoundError:
+                    continue
+                # Wait until Chrome has actually started, not just until the empty launch dir exists.
+                started = any(
+                    os.path.exists(os.path.join(cand, child, "profile", "DevToolsActivePort"))
+                    for child in kids
+                ) or bool(_pids_touching(cand))
+                if started:
+                    root = cand
+                    break
+            if root:
+                break
+            if proc.poll() is not None:
+                out = proc.stdout.read() if proc.stdout else ""
+                raise AssertionError(f"pytest exited early rc={proc.returncode}: {out[-800:]}")
+            time.sleep(0.05)
+        assert root, "headless module did not create an hm-r-* root"
+        tracked = _pids_touching(root)
+        os.kill(proc.pid, signal.SIGTERM)
+        try:
+            rc = proc.wait(timeout=30)
+        except subprocess.TimeoutExpired:
+            try:
+                os.kill(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            proc.wait(timeout=10)
+            raise AssertionError("pytest did not exit after SIGTERM")
+        assert rc == -signal.SIGTERM or rc == 128 + signal.SIGTERM, f"unexpected rc={rc}"
+        deadline = time.time() + 5
+        while time.time() < deadline and (os.path.exists(root) or any(_pid_exists(p) for p in tracked)):
+            time.sleep(0.1)
+        assert not os.path.exists(root), f"hm-r-* root left after SIGTERM: {root}"
+        alive = [p for p in tracked if _pid_exists(p)]
+        assert alive == [], f"processes from this run still alive: {alive}"
+        after = {n for n in os.listdir("/tmp") if n.startswith("hm-r-")}
+        leaked = after - before
+        assert not leaked, f"new hm-r-* dirs left from this run: {sorted(leaked)}"
+    finally:
+        if proc.poll() is None:
+            try:
+                os.kill(proc.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            try:
+                proc.wait(timeout=5)
+            except Exception:
+                pass
+        for pid in tracked:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+        if root:
+            shutil.rmtree(root, ignore_errors=True)
+        if proc.stdout:
+            proc.stdout.close()
