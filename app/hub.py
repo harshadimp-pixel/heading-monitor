@@ -80,7 +80,7 @@ def safe_name(name: str, ext: str) -> str:
 class Hub:
     def __init__(self, source_spec: str, declination_deg: float = 0.0, stale_after_s: float = STALE_AFTER_S,
                  verified_devices_path: str | None = None, target_config: TargetConfig | None = None,
-                 core_config=None):
+                 core_config=None, dc_cfg: dict | None = None):
         self.lock = threading.RLock()
         self.stale_after_s = float(stale_after_s)
         self.source_spec = source_spec
@@ -91,6 +91,7 @@ class Hub:
         self.source_emit = functools.partial(self.emit, _channel=self._serial_token)
         self.verified_uids, self.verified_info = load_verified_devices(verified_devices_path)
         self.core = CoreAdapter(declination_deg, config=core_config)
+        self.dc_cfg = dc_cfg
         self.history = collections.deque(maxlen=HISTORY_LEN)
         self.seq = 0
         self.latest = None
@@ -199,6 +200,9 @@ class Hub:
         r["heading_mode"] = "LEVEL-ONLY" if r["level_only"] else (meta.get("heading_mode") if isinstance(meta.get("heading_mode"), str) else None)
         r["field_norm_ok"] = meta.get("field_norm_ok")
         r["field_norm_uT"] = meta.get("field_norm_uT")
+        r["field_horizontal_uT"] = meta.get("field_horizontal_uT")
+        r["calibration_type"] = meta.get("calibration_type")
+        r["calibrated_at"] = meta.get("calibrated_at")
         gps, gps_err = parse_gps(s.get("gps"))
         if gps_err:
             r["gps_error"] = gps_err
@@ -339,8 +343,20 @@ class Hub:
         self.core.set_calibration(d, backend)
 
     def apply_dronecan_hardiron_calibrated(self, dc_cfg: dict | None, n_samples: int = 0):
-        """Mark rotate-360 hard-iron as heading_core-calibrated (identity; offsets already in mag_uT)."""
-        from .dronecan_mag import level_only_calibration_dict
+        """Mark a saved level_xy / 3d hard-iron as heading_core-calibrated (identity).
+
+        Offsets are already applied in the source. Legacy configs with
+        hard_iron_calibrated but no calibration_type are not counted as
+        calibrated (D18 / L-CAL-NO-AGE). Always refreshes CoreConfig so the
+        dip check is only on for type '3d'.
+        """
+        from .dronecan_mag import (
+            is_core_calibrated, level_only_calibration_dict, make_core_config,
+        )
+        self.dc_cfg = dc_cfg
+        self.core.set_config(make_core_config(dc_cfg))
+        if not is_core_calibrated(dc_cfg):
+            return
         self.apply_calibration(level_only_calibration_dict(dc_cfg, n_samples=n_samples), "dronecan-hard-iron")
 
 
@@ -460,6 +476,12 @@ class Hub:
                 "core": self.core.info(),
                 "calibration": {"active": self.core.cal_dict is not None,
                                 "backend": self.core.cal_backend, "params": self.core.cal_dict},
+                "dronecan_calibration": (None if not self.dc_cfg else {
+                    "hard_iron_calibrated": bool(self.dc_cfg.get("hard_iron_calibrated")),
+                    "calibration_type": self.dc_cfg.get("calibration_type"),
+                    "calibrated_at": self.dc_cfg.get("calibrated_at"),
+                    "hard_iron_uT": list(self.dc_cfg.get("hard_iron_uT") or [0.0, 0.0, 0.0]),
+                }),
                 "wizard": self.wizard_status(),
                 "recording": self.recorder.info() if self.recorder else None,
                 "reference_deg": self.reference_deg,

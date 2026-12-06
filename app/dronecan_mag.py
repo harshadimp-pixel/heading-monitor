@@ -43,6 +43,7 @@ import math
 import os
 import threading
 import time
+from datetime import datetime, timezone
 
 from ._stubs import level_heading_deg, wrap360
 
@@ -70,13 +71,25 @@ PUNE_FIELD_NT = 43451.0
 PUNE_FIELD_UT = 43.451
 PUNE_DECLINATION_DEG = -0.14
 PUNE_INCLINATION_DEG = 27.16
+# Horizontal intensity H from the same pygeomag 1.1.0 WMM-2025 evaluation
+# (result.h = 38660.68 nT), rounded like F (43451 nT -> 43.451 uT):
+# 38661 nT = 38.661 uT. Equivalently F*cos(I) = 43.451*cos(27.16°) ≈ 38.657 uT.
+# Used for the field-norm check when Z is not 3-D calibrated.
+PUNE_HORIZONTAL_NT = 38661.0
+PUNE_HORIZONTAL_UT = 38.661
 PUNE_FIELD_SOURCE = (
     "WMM-2025 via pygeomag 1.1.0 at Pune 18.5204N, 73.8567E, height 0 m WGS84, "
-    "2026-12-06 (decimal year 2026.9288). F=43451 nT (43.451 uT), D=-0.14 deg "
+    "2026-12-06 (decimal year 2026.9288). F=43451 nT (43.451 uT), "
+    "H=38661 nT (38.661 uT, pygeomag h=38660.68 nT; equivalently "
+    "F*cos(I)=43.451*cos(27.16 deg)~38.657 uT), D=-0.14 deg "
     "(east-positive), I=27.16 deg. Model released 2024-11-13, valid 2025.0-2030.0. "
     "Chulliat et al. 2025, NOAA NCEI / BGS, doi:10.25923/prbc-s316. Core-field "
     "model estimate, not a local survey."
 )
+
+CALIBRATION_TYPE_LEVEL_XY = "level_xy"
+CALIBRATION_TYPE_3D = "3d"
+KNOWN_CALIBRATION_TYPES = (CALIBRATION_TYPE_LEVEL_XY, CALIBRATION_TYPE_3D)
 
 DEFAULT_TOLERANCE_FRAC = 0.20
 DEFAULT_STALE_AFTER_S = 2.0
@@ -85,7 +98,9 @@ DEFAULT_BITRATE = 1_000_000
 # no_accel_quality_factor (0.7). The default uncalibrated factor 0.5 would
 # then give 0.35 after expected_field is set to the Pune WMM value, which is
 # already above quality_min 0.3. 0.4 keeps an uncalibrated in-range sample
-# at 0.28, below the gate, while a rotate-360-calibrated one reaches 0.70.
+# at 0.28, below the gate. A saved level_xy calibration (X/Y only) is counted
+# as calibrated; quality is then scored on horizontal intensity vs H, with
+# the dip check skipped, and is limited by the no-accel factor 0.7.
 UNCALIBRATED_QUALITY_FACTOR = 0.4
 HEADING_MODE = "LEVEL-ONLY"
 WARN_FIELD_NORM = "FIELD_NORM_OUT_OF_RANGE"
@@ -157,6 +172,85 @@ def minmax_offsets(mins, maxs) -> list[float]:
     return [(a + b) / 2.0 for a, b in zip(mn, mx)]
 
 
+def minmax_level_xy_offsets(mins, maxs, z_offset_uT: float = 0.0) -> list[float]:
+    """Level-yaw hard-iron: X/Y midpoints only; Z stays z_offset_uT (default 0).
+
+    A level yaw does not move Bz, so (min_z+max_z)/2 absorbs the vertical
+    Earth field. That is the D18 bug; this helper leaves Z alone.
+    """
+    ox, oy, _oz = minmax_offsets(mins, maxs)
+    return [ox, oy, float(z_offset_uT)]
+
+
+def horizontal_norm_uT(mag_uT) -> float:
+    x, y, _z = _as3(mag_uT)
+    return math.hypot(x, y)
+
+
+def expected_horizontal_uT(cfg: dict | None = None) -> float:
+    """Expected horizontal intensity H (µT). Prefer the config / pygeomag H."""
+    cfg = cfg or {}
+    if cfg.get("expected_horizontal_uT") is not None:
+        return float(cfg["expected_horizontal_uT"])
+    f = float(cfg.get("expected_field_uT") or PUNE_FIELD_UT)
+    dip = cfg.get("expected_dip_deg")
+    inc = PUNE_INCLINATION_DEG if dip is None else float(dip)
+    return f * math.cos(math.radians(inc))
+
+
+def iso_calibrated_at(now: datetime | None = None) -> str:
+    """ISO-8601 timestamp with a timezone offset (UTC if none is given)."""
+    ts = now or datetime.now(timezone.utc)
+    if ts.tzinfo is None:
+        ts = ts.replace(tzinfo=timezone.utc)
+    return ts.isoformat(timespec="seconds")
+
+
+def calibration_type_of(cfg: dict | None) -> str | None:
+    if not cfg:
+        return None
+    typ = cfg.get("calibration_type")
+    if typ is None or typ == "":
+        return None
+    typ = str(typ)
+    return typ if typ in KNOWN_CALIBRATION_TYPES else typ
+
+
+def is_core_calibrated(cfg: dict | None) -> bool:
+    """True only for a post-D18 saved calibration with a known type.
+
+    Pre-D18 configs may have hard_iron_calibrated=true and no calibration_type
+    (legacy Z-absorbing min/max). Those are treated as uncalibrated for
+    heading_core / go-to-direction; the user should re-run a level-yaw cal.
+    A hand-edited hard_iron_calibrated=true with no type is also not counted.
+    """
+    if not cfg or not cfg.get("hard_iron_calibrated"):
+        return False
+    return calibration_type_of(cfg) in KNOWN_CALIBRATION_TYPES
+
+
+def uses_horizontal_field_norm(cfg: dict | None) -> bool:
+    """Skip the 3-D dip check and score |B|h against H unless type is 3d."""
+    return calibration_type_of(cfg) != CALIBRATION_TYPE_3D
+
+
+def sample_for_heading_core(sample: dict, cfg: dict | None = None) -> dict:
+    """Copy of sample for heading_core. For level_xy / uncalibrated, Z is zeroed
+    so the public field-norm check is the horizontal intensity vs H.
+    The original sample (and recordings) keep the 3-axis mag_uT.
+    """
+    if not uses_horizontal_field_norm(cfg):
+        return sample
+    mag = sample.get("mag_uT")
+    if not mag or len(list(mag)) < 2:
+        return sample
+    out = dict(sample)
+    seq = list(mag)
+    z = 0.0
+    out["mag_uT"] = [float(seq[0]), float(seq[1]), z]
+    return out
+
+
 # --------------------------------------------------------------------------- config
 
 def default_config() -> dict:
@@ -166,10 +260,15 @@ def default_config() -> dict:
         "expected_field_uT": PUNE_FIELD_UT,
         "expected_field_nT": PUNE_FIELD_NT,
         "expected_dip_deg": PUNE_INCLINATION_DEG,
+        "expected_horizontal_uT": PUNE_HORIZONTAL_UT,
+        "expected_horizontal_nT": PUNE_HORIZONTAL_NT,
         "expected_field_source": PUNE_FIELD_SOURCE,
         "field_tolerance_frac": DEFAULT_TOLERANCE_FRAC,
         "stale_after_s": DEFAULT_STALE_AFTER_S,
+        "z_offset_uT": 0.0,
         "hard_iron_calibrated": False,
+        "calibration_type": None,
+        "calibrated_at": None,
         "location": {
             "name": "Pune, India",
             "lat_deg": PUNE_LAT_DEG,
@@ -212,11 +311,19 @@ def _merge_config(dst: dict, src: dict) -> None:
         dst["hard_iron_uT"] = _as3(src["hard_iron_uT"], default=0.0)
     for key, typ in (("declination_deg", float), ("expected_field_uT", float),
                      ("expected_field_nT", float), ("expected_dip_deg", float),
-                     ("field_tolerance_frac", float), ("stale_after_s", float)):
+                     ("expected_horizontal_uT", float), ("expected_horizontal_nT", float),
+                     ("field_tolerance_frac", float), ("stale_after_s", float),
+                     ("z_offset_uT", float)):
         if key in src and src[key] is not None:
             dst[key] = typ(src[key])
     if "hard_iron_calibrated" in src:
         dst["hard_iron_calibrated"] = bool(src["hard_iron_calibrated"])
+    if "calibration_type" in src:
+        typ = src["calibration_type"]
+        dst["calibration_type"] = None if typ in (None, "") else str(typ)
+    if "calibrated_at" in src:
+        ts = src["calibrated_at"]
+        dst["calibrated_at"] = None if ts in (None, "") else str(ts)
     if "expected_field_source" in src and isinstance(src["expected_field_source"], str):
         dst["expected_field_source"] = src["expected_field_source"]
     if isinstance(src.get("location"), dict):
@@ -435,26 +542,43 @@ class DroneCANProcessor:
             self.last_msg_mono = time.monotonic() if now_mono is None else float(now_mono)
             self.n_accepted += 1
             offsets = list(self.cfg.get("hard_iron_uT") or [0.0, 0.0, 0.0])
-            expected = float(self.cfg.get("expected_field_uT") or PUNE_FIELD_UT)
+            expected_f = float(self.cfg.get("expected_field_uT") or PUNE_FIELD_UT)
+            expected_h = expected_horizontal_uT(self.cfg)
             tol = float(self.cfg.get("field_tolerance_frac", DEFAULT_TOLERANCE_FRAC))
             decl = float(self.cfg.get("declination_deg") or 0.0)
             collecting = self.cal.active
+            cal_type = calibration_type_of(self.cfg)
+            cal_at = self.cfg.get("calibrated_at")
+            cal_flag = bool(self.cfg.get("hard_iron_calibrated"))
 
         raw_uT = gauss_to_uT(ev["magnetic_field_ga"])
         if collecting:
             self.cal.update(raw_uT)
         cal_uT = apply_hard_iron(raw_uT, offsets)
-        norm = field_norm_uT(cal_uT)
-        ok = field_norm_ok(norm, expected, tol)
+        norm3 = field_norm_uT(cal_uT)
+        horiz = horizontal_norm_uT(cal_uT)
+        if cal_type == CALIBRATION_TYPE_3D:
+            ok = field_norm_ok(norm3, expected_f, tol)
+        else:
+            ok = field_norm_ok(horiz, expected_h, tol)
         h_mag = level_heading_deg(cal_uT)
         h_true = wrap360(h_mag + decl)
         stale = False
+        extra = {
+            "field_horizontal_uT": horiz,
+            "hard_iron_calibrated": cal_flag,
+        }
+        if cal_type is not None:
+            extra["calibration_type"] = cal_type
+        if cal_at:
+            extra["calibrated_at"] = cal_at
         return build_sample(
             cal_uT, t=t,
             node_id=node_id, message=ev["message"], sensor_id=ev["sensor_id"],
             iface=self.iface, field_ok=ok, stale=stale,
             heading_magnetic_deg=h_mag, heading_true_deg=h_true,
-            field_norm=norm, offsets_applied=offsets,
+            field_norm=norm3, offsets_applied=offsets,
+            extra_meta=extra,
         )
 
     def start_minmax(self) -> None:
@@ -463,16 +587,34 @@ class DroneCANProcessor:
     def stop_minmax(self) -> dict:
         return self.cal.snapshot()
 
-    def finish_minmax_and_save(self, path: str | None = None) -> dict:
-        """Compute offsets from the collected range, store them, write the config file."""
-        snap = self.cal.finish()
+    def finish_minmax_and_save(self, path: str | None = None,
+                               calibration_type: str = CALIBRATION_TYPE_LEVEL_XY) -> dict:
+        """Compute offsets from the collected range, store them, write the config file.
+
+        The documented UI / `--dronecan-calibrate-s` path is level_xy: X/Y
+        midpoints only, Z = z_offset_uT (default 0). Pass calibration_type='3d'
+        for a tumble / full three-axis min/max (Z included). A timestamp is
+        stored in calibrated_at (ISO-8601 with timezone).
+        """
+        typ = calibration_type or CALIBRATION_TYPE_LEVEL_XY
+        if typ not in KNOWN_CALIBRATION_TYPES:
+            raise ValueError(
+                f"calibration_type must be 'level_xy' or '3d', not {calibration_type!r}"
+            )
+        z_off = float(self.cfg.get("z_offset_uT") or 0.0)
+        snap = self.cal.finish(calibration_type=typ, z_offset_uT=z_off)
         offsets = snap["offsets_uT"]
+        stamped = iso_calibrated_at()
         with self._lock:
             self.cfg["hard_iron_uT"] = offsets
             self.cfg["hard_iron_calibrated"] = True
+            self.cfg["calibration_type"] = typ
+            self.cfg["calibrated_at"] = stamped
             written = save_config(self.cfg, path)
         snap["saved"] = written
         snap["hard_iron_uT"] = offsets
+        snap["calibration_type"] = typ
+        snap["calibrated_at"] = stamped
         return snap
 
 
@@ -507,12 +649,23 @@ class MinMaxCollector:
         with self._lock:
             return self._snap_unlocked()
 
-    def finish(self) -> dict:
+    def finish(self, calibration_type: str = CALIBRATION_TYPE_LEVEL_XY,
+               z_offset_uT: float = 0.0) -> dict:
         with self._lock:
             snap = self._snap_unlocked()
             if self.n < 2:
                 raise ValueError("rotate-360 calibration needs at least two samples")
-            snap["offsets_uT"] = minmax_offsets(self.mins, self.maxs)
+            typ = calibration_type or CALIBRATION_TYPE_LEVEL_XY
+            if typ == CALIBRATION_TYPE_3D:
+                offsets = minmax_offsets(self.mins, self.maxs)
+            elif typ == CALIBRATION_TYPE_LEVEL_XY:
+                offsets = minmax_level_xy_offsets(self.mins, self.maxs, z_offset_uT)
+            else:
+                raise ValueError(
+                    f"calibration_type must be 'level_xy' or '3d', not {calibration_type!r}"
+                )
+            snap["offsets_uT"] = offsets
+            snap["calibration_type"] = typ
             self.active = False
             return snap
 
@@ -555,38 +708,57 @@ def _as3(values, default=None) -> list[float]:
 def make_core_config(cfg: dict | None = None):
     """Public heading_core.CoreConfig for a DroneCAN source, or None if heading_core is absent.
 
-    Sets expected_field_uT and expected_dip_deg from the WMM values in the DroneCAN
-    config (D15). Does not change heading_core itself. expected_dip_deg uses the same
-    sign as heading_core (positive = field points down, northern hemisphere), which
-    matches WMM inclination I = +27.16° at Pune.
+    Does not change heading_core itself. When calibration_type is '3d' (an
+    explicit tumble / three-axis cal), expected_field_uT is the total field F
+    and expected_dip_deg is set (WMM I, positive = field down). Otherwise
+    (level_xy, uncalibrated, or a legacy config with no type) the dip check
+    is skipped and expected_field_uT is the horizontal intensity H, used
+    together with sample_for_heading_core() which zeros Z so heading_core's
+    3-D |B| check is the horizontal-only norm vs H.
     """
     cfg = cfg or default_config()
     try:
         from heading_core import CoreConfig
     except Exception:
         return None
-    dip = cfg.get("expected_dip_deg")
-    dip = PUNE_INCLINATION_DEG if dip is None else float(dip)
-    return CoreConfig(
-        expected_field_uT=float(cfg.get("expected_field_uT") or PUNE_FIELD_UT),
+    if is_core_calibrated(cfg) and calibration_type_of(cfg) == CALIBRATION_TYPE_3D:
+        field = float(cfg.get("expected_field_uT") or PUNE_FIELD_UT)
+        dip = cfg.get("expected_dip_deg")
+        dip = PUNE_INCLINATION_DEG if dip is None else float(dip)
+        horizontal = False
+    else:
+        field = expected_horizontal_uT(cfg)
+        dip = None
+        horizontal = True
+    obj = CoreConfig(
+        expected_field_uT=field,
         expected_dip_deg=dip,
         uncalibrated_quality_factor=UNCALIBRATED_QUALITY_FACTOR,
     )
+    # Extra attribute heading_core ignores; CoreAdapter uses it to zero Z.
+    obj._hm_horizontal_norm = horizontal
+    return obj
 
 
 def level_only_calibration_dict(cfg: dict | None = None, n_samples: int = 0) -> dict:
     """Identity heading_core calibration: hard-iron was already applied in the source.
 
-    Used so a completed rotate-360 counts as calibrated (clears NOT_CALIBRATED)
-    without subtracting the offsets a second time.
+    Used so a completed level_xy or 3d hard-iron counts as calibrated
+    (clears NOT_CALIBRATED) without subtracting the offsets a second time.
+    field_uT matches the CoreConfig reference (H for level_xy, F for 3d)
+    because heading_core prefers Calibration.field_uT when present.
     """
     cfg = cfg or default_config()
+    if is_core_calibrated(cfg) and calibration_type_of(cfg) == CALIBRATION_TYPE_3D:
+        field = float(cfg.get("expected_field_uT") or PUNE_FIELD_UT)
+    else:
+        field = expected_horizontal_uT(cfg)
     return {
         "version": 1,
         "method": "manual",
         "offset_uT": [0.0, 0.0, 0.0],
         "soft_iron": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
-        "field_uT": float(cfg.get("expected_field_uT") or PUNE_FIELD_UT),
+        "field_uT": field,
         "residual_rms_uT": None,
         "n_samples": int(n_samples),
         "coverage": None,

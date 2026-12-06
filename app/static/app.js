@@ -322,7 +322,12 @@ function render() {
   $("qualityBar").style.width = isNum(q) ? Math.max(0, Math.min(1, q)) * 100 + "%" : "0";
   setVal("noiseValue", fresh && isNum(r.noise_1sigma_deg) ? `±${r.noise_1sigma_deg.toFixed(2)}°` : UNKNOWN);
   const cal = st && st.calibration;
-  setVal("calState", !st ? UNKNOWN : cal.active ? `applied (${cal.backend || "?"})` : "not calibrated");
+  const dcCal = st && st.dronecan_calibration;
+  let calTxt = !st ? UNKNOWN : cal.active ? `applied (${cal.backend || "?"})` : "not calibrated";
+  if (dcCal && (dcCal.calibration_type || dcCal.calibrated_at)) {
+    calTxt += " · " + (dcCal.calibration_type || "legacy") + (dcCal.calibrated_at ? (" @ " + dcCal.calibrated_at) : "");
+  }
+  setVal("calState", calTxt);
   const res = cal && cal.params && (cal.params.residual_rms_uT ?? cal.params.residual_rms);
   setVal("calResidual", isNum(res) ? `${res.toFixed(3)} µT rms` : UNKNOWN);
   const simErr = fresh && r.source === "sim" ? r.sim_error_deg : null;
@@ -490,11 +495,14 @@ function wire() {
     const c = (j && (j.calibration || j)) || {};
     $("dcCalN").textContent = c.n != null ? String(c.n) : "0";
     const offs = c.offsets_uT || (j && j.offsets_uT);
+    const typ = c.calibration_type || (j && j.calibration_type);
+    const at = c.calibrated_at || (j && j.calibrated_at);
     const lines = [
-      c.active ? "Collecting: keep the sensor level and rotate through a full yaw." : (c.n ? "Collection stopped." : "Not started."),
+      c.active ? "Collecting: keep the sensor level and rotate through a full yaw (X/Y only)." : (c.n ? "Collection stopped." : "Not started."),
+      typ ? ("calibration_type: " + typ + (at ? ("  calibrated_at: " + at) : "")) : (at ? ("calibrated_at: " + at) : ""),
       c.mins_uT ? ("min µT: [" + c.mins_uT.map((v) => v == null ? "?" : Number(v).toFixed(2)).join(", ") + "]") : "",
       c.maxs_uT ? ("max µT: [" + c.maxs_uT.map((v) => v == null ? "?" : Number(v).toFixed(2)).join(", ") + "]") : "",
-      offs ? ("offsets (min+max)/2 µT: [" + offs.map((v) => Number(v).toFixed(3)).join(", ") + "]") : "",
+      offs ? ("offsets µT (X/Y midpoints, Z = z_offset_uT): [" + offs.map((v) => Number(v).toFixed(3)).join(", ") + "]") : "",
       j && j.file ? ("saved " + j.file) : "",
     ].filter(Boolean);
     $("dcCalResult").textContent = lines.join("\n") || "Not started.";

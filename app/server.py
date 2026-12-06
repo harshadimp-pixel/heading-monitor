@@ -153,7 +153,15 @@ def make_handler(hub: Hub, bc: Broadcaster):
                     src = getattr(hub, "active_source", None)
                     if src is None or getattr(src, "kind", None) != "dronecan":
                         return self._json({"ok": False, "error": "rotate-360 calibration is only available with --source dronecan:..."}, 409)
-                    return self._json({"ok": True, "calibration": src.minmax_status(), "offsets_uT": src.processor.offsets})
+                    cfg = src.processor.cfg
+                    return self._json({
+                        "ok": True,
+                        "calibration": src.minmax_status(),
+                        "offsets_uT": src.processor.offsets,
+                        "calibration_type": cfg.get("calibration_type"),
+                        "calibrated_at": cfg.get("calibrated_at"),
+                        "hard_iron_calibrated": bool(cfg.get("hard_iron_calibrated")),
+                    })
                 if p == "/api/recordings":
                     return self._json({"files": hub.list_recordings()})
                 if p.startswith("/recordings/"):
@@ -261,7 +269,13 @@ def make_handler(hub: Hub, bc: Broadcaster):
                 src = _dronecan_src(hub)
                 snap = src.save_minmax_cal()
                 hub.apply_dronecan_hardiron_calibrated(src.processor.cfg, n_samples=int(snap.get("n") or 0))
-                return self._json({"ok": True, "calibration": snap, "file": snap.get("saved")})
+                return self._json({
+                    "ok": True,
+                    "calibration": snap,
+                    "file": snap.get("saved"),
+                    "calibration_type": snap.get("calibration_type"),
+                    "calibrated_at": snap.get("calibrated_at"),
+                })
             if p == "/api/record/start":
                 return self._json({"ok": True, "file": hub.start_recording(b.get("format", "csv"))})
             if p == "/api/record/stop":

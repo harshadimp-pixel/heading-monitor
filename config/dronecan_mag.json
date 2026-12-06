@@ -7,9 +7,16 @@
   "declination_deg": -0.14,
   "expected_field_uT": 43.451,
   "expected_field_nT": 43451,
-  "expected_field_source": "WMM-2025 via pygeomag 1.1.0 at Pune 18.5204N, 73.8567E, height 0 m WGS84, 2026-12-06 (decimal year 2026.9288). F=43451 nT (43.451 uT), D=-0.14 deg (east-positive), I=27.16 deg. Model released 2024-11-13, valid 2025.0-2030.0. Chulliat et al. 2025, NOAA NCEI / BGS, doi:10.25923/prbc-s316. Core-field model estimate, not a local survey.",
+  "expected_horizontal_uT": 38.661,
+  "expected_horizontal_nT": 38661,
+  "expected_dip_deg": 27.16,
+  "expected_field_source": "WMM-2025 via pygeomag 1.1.0 at Pune 18.5204N, 73.8567E, height 0 m WGS84, 2026-12-06 (decimal year 2026.9288). F=43451 nT (43.451 uT), H=38661 nT (38.661 uT, pygeomag h=38660.68 nT; equivalently F*cos(I)=43.451*cos(27.16 deg)~38.657 uT), D=-0.14 deg (east-positive), I=27.16 deg. Model released 2024-11-13, valid 2025.0-2030.0. Chulliat et al. 2025, NOAA NCEI / BGS, doi:10.25923/prbc-s316. Core-field model estimate, not a local survey.",
   "field_tolerance_frac": 0.2,
   "stale_after_s": 2.0,
+  "z_offset_uT": 0.0,
+  "hard_iron_calibrated": false,
+  "calibration_type": null,
+  "calibrated_at": null,
   "location": {
     "name": "Pune, India",
     "lat_deg": 18.5204,
@@ -17,7 +24,5 @@
     "alt_m": 0.0,
     "date": "2026-12-06",
     "model": "WMM-2025"
-  },
-  "expected_dip_deg": 27.16,
-  "hard_iron_calibrated": false
+  }
 }

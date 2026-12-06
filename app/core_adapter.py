@@ -87,10 +87,32 @@ class CoreAdapter:
                 self._build_estimators()
                 raise
 
+    def set_config(self, config) -> None:
+        """Replace the heading_core CoreConfig and rebuild estimators."""
+        with self.lock:
+            self.config = config
+            self._build_estimators()
+
+    def _sample_for_estimator(self, sample: dict) -> dict:
+        """If the DroneCAN CoreConfig asked for a horizontal-only norm, zero Z
+        on a copy so heading_core's public |B| check is vs H. Recordings keep
+        the original 3-axis sample.
+        """
+        if self.config is None or not getattr(self.config, "_hm_horizontal_norm", False):
+            return sample
+        mag = sample.get("mag_uT") if isinstance(sample, dict) else None
+        if not mag or len(list(mag)) < 2:
+            return sample
+        seq = list(mag)
+        out = dict(sample)
+        out["mag_uT"] = [float(seq[0]), float(seq[1]), 0.0]
+        return out
+
     # ------------------------------------------------------------ estimate
     def update(self, sample: dict):
         """Returns (estimate dict or None, backend, error string or None)."""
         with self.lock:
+            sample = self._sample_for_estimator(sample)
             if self._real_est is not None:
                 try:
                     est = self._real_est.update(sample)

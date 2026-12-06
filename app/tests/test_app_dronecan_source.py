@@ -14,11 +14,15 @@ from types import SimpleNamespace
 
 import pytest
 
+from datetime import datetime
+
 from app.dronecan_mag import (
-    DEFAULT_BITRATE, DroneCANProcessor, DroneCANUnavailable, GAUSS_TO_UT,
-    HEADING_MODE, PUNE_DECLINATION_DEG, PUNE_FIELD_SOURCE, PUNE_FIELD_UT,
-    WARN_FIELD_NORM, apply_hard_iron, build_sample, extract_mag_event,
-    field_norm_ok, field_norm_uT, gauss_to_uT, import_dronecan, load_config,
+    CALIBRATION_TYPE_3D, CALIBRATION_TYPE_LEVEL_XY, DEFAULT_BITRATE,
+    DroneCANProcessor, DroneCANUnavailable, GAUSS_TO_UT, HEADING_MODE,
+    PUNE_DECLINATION_DEG, PUNE_FIELD_SOURCE, PUNE_FIELD_UT, PUNE_HORIZONTAL_UT,
+    PUNE_INCLINATION_DEG, WARN_FIELD_NORM, apply_hard_iron, build_sample,
+    extract_mag_event, field_norm_ok, field_norm_uT, gauss_to_uT,
+    import_dronecan, is_core_calibrated, load_config, make_core_config,
     minmax_offsets, parse_dronecan_spec, save_config, true_heading_deg, wrap360,
 )
 from app._stubs import level_heading_deg
@@ -143,12 +147,37 @@ def test_minmax_calibration_offsets_are_midpoints(tmp_path):
     cfg = tmp_path / "dronecan_mag.json"
     snap = p.finish_minmax_and_save(str(cfg))
     assert snap["n"] == 24
-    assert snap["offsets_uT"] == pytest.approx(list(bias), abs=0.05)
+    # Level-yaw (the documented path) estimates X/Y only; Z stays z_offset_uT=0.
+    assert snap["calibration_type"] == CALIBRATION_TYPE_LEVEL_XY
+    datetime.fromisoformat(str(snap["calibrated_at"]).replace("Z", "+00:00"))
+    assert snap["offsets_uT"] == pytest.approx([bias[0], bias[1], 0.0], abs=0.05)
     saved = json.loads(cfg.read_text())
-    assert saved["hard_iron_uT"] == pytest.approx(list(bias), abs=0.05)
+    assert saved["hard_iron_uT"] == pytest.approx([bias[0], bias[1], 0.0], abs=0.05)
+    assert saved["calibration_type"] == "level_xy"
+    assert saved["calibrated_at"] == snap["calibrated_at"]
     s = p.handle_event(_evt([(bias[0] + 20) / GAUSS_TO_UT, bias[1] / GAUSS_TO_UT, bias[2] / GAUSS_TO_UT]))
     assert s["mag_uT"][0] == pytest.approx(20.0, abs=0.05)
     assert s["mag_uT"][1] == pytest.approx(0.0, abs=0.05)
+    assert s["mag_uT"][2] == pytest.approx(bias[2], abs=0.05)
+
+
+def test_minmax_3d_type_recovers_z_offset(tmp_path):
+    p = _proc()
+    p.start_minmax()
+    bias = (3.0, -1.0, 10.0)
+    # A tumble-like set: vary all three axes (not a level yaw).
+    for i, deg in enumerate(range(0, 360, 15)):
+        a = math.radians(deg)
+        raw = [bias[0] + 20 * math.cos(a),
+               bias[1] + 20 * math.sin(a),
+               bias[2] + 15 * math.sin(2 * a)]
+        p.handle_event(_evt([v / GAUSS_TO_UT for v in raw], node_id=125))
+    cfg = tmp_path / "dronecan_mag.json"
+    snap = p.finish_minmax_and_save(str(cfg), calibration_type=CALIBRATION_TYPE_3D)
+    assert snap["calibration_type"] == "3d"
+    assert snap["offsets_uT"] == pytest.approx(list(bias), abs=0.05)
+    saved = json.loads(cfg.read_text())
+    assert saved["calibration_type"] == "3d"
 
 
 def test_minmax_requires_two_samples():
@@ -390,6 +419,12 @@ def test_default_config_records_pune_wmm2025_field(tmp_path):
     cfg = default_config()
     assert cfg["expected_field_uT"] == pytest.approx(43.451)
     assert cfg["expected_field_nT"] == 43451
+    assert cfg["expected_horizontal_uT"] == pytest.approx(PUNE_HORIZONTAL_UT)
+    assert cfg["expected_horizontal_nT"] == 38661
+    assert cfg["z_offset_uT"] == 0.0
+    assert cfg["calibration_type"] is None
+    assert cfg["calibrated_at"] is None
+    assert is_core_calibrated(cfg) is False
     assert cfg["declination_deg"] == pytest.approx(-0.14)
     assert "WMM-2025" in cfg["expected_field_source"]
     assert "pygeomag 1.1.0" in cfg["expected_field_source"]
@@ -436,11 +471,15 @@ def _pune_vector(heading_deg=10.0, scale=1.0):
     return [horiz * math.cos(a), -horiz * math.sin(a), z]
 
 
-def _d15_hub(calibrated: bool):
-    from app.dronecan_mag import default_config, make_core_config
+def _d15_hub(calibrated: bool, calibration_type=CALIBRATION_TYPE_LEVEL_XY):
+    from app.dronecan_mag import default_config
     cfg = default_config()
+    if calibrated:
+        cfg["hard_iron_calibrated"] = True
+        cfg["calibration_type"] = calibration_type
+        cfg["calibrated_at"] = "2026-12-06T00:00:00+00:00"
     hub = Hub("dronecan:can0", declination_deg=0.0, stale_after_s=30,
-              core_config=make_core_config(cfg))
+              core_config=make_core_config(cfg), dc_cfg=cfg)
     if calibrated:
         hub.apply_dronecan_hardiron_calibrated(cfg)
     return hub
@@ -456,11 +495,11 @@ def _d15_feed(hub, mag, n=8):
 
 
 def test_d15_calibrated_in_range_quality_reaches_gate_and_gives_instruction():
-    """After rotate-360 (identity heading_core cal) at the Pune WMM field, quality >= 0.3.
+    """A calibrated in-range Pune vector (identity heading_core cal) has quality >= 0.3.
 
     Before the D15 fix the same stream scored 0.1986 (50 µT placeholder × 0.5 × 0.7)
-    and go-to-direction stayed 'direction unreliable'. With expected_field_uT=43.451
-    and the rotate-360 counted as calibrated, quality is 0.7 × no-accel.
+    and go-to-direction stayed 'direction unreliable'. The documented level-yaw
+    path is covered by the D18 tests, not this perfect-vector case.
     """
     from app.dronecan_mag import UNCALIBRATED_QUALITY_FACTOR
     hub = _d15_hub(calibrated=True)
@@ -505,6 +544,189 @@ def test_d15_out_of_range_quality_stays_below_gate_even_if_calibrated():
     warns = rec.get("warnings") or []
     assert rec.get("field_norm_ok") is False or "FIELD_MAGNITUDE_OUT_OF_RANGE" in warns or "FIELD_NORM_OUT_OF_RANGE" in warns
     assert hub.status()["target_instruction"] == "direction unreliable"
+
+
+# --------------------------------------------------------------------------- D18 documented level-yaw path
+
+_D18_HARD_IRON = [12.0, -7.5, 4.0]
+
+
+def _pune_earth(heading_deg, scale=1.0):
+    inc = math.radians(PUNE_INCLINATION_DEG)
+    field = PUNE_FIELD_UT * scale
+    horiz = field * math.cos(inc)
+    z = field * math.sin(inc)
+    a = math.radians(heading_deg)
+    return [horiz * math.cos(a), -horiz * math.sin(a), z]
+
+
+def _raw_ga(heading_deg, hard_iron, scale=1.0):
+    earth = _pune_earth(heading_deg, scale)
+    raw = [earth[i] + hard_iron[i] for i in range(3)]
+    return [v / GAUSS_TO_UT for v in raw]
+
+
+def test_d18_documented_level_yaw_reaches_gate_and_saves_type(tmp_path):
+    """The UI / --dronecan-calibrate-s path (finish_minmax_and_save) with a
+    realistic Pune vector (F, dip +27.16°) plus 3-axis hard-iron must reach
+    quality >= 0.3 and a real LEFT/RIGHT instruction. Z must not absorb Bv.
+    """
+    from app.dronecan_mag import default_config
+
+    hi = list(_D18_HARD_IRON)
+    p = DroneCANProcessor(default_config())
+    p.start_minmax()
+    for deg in range(0, 360, 10):
+        p.handle_event(_evt(_raw_ga(deg, hi), node_id=125))
+    path = tmp_path / "dronecan_mag.json"
+    snap = p.finish_minmax_and_save(str(path))
+    assert snap["calibration_type"] == "level_xy"
+    ts = snap["calibrated_at"]
+    parsed = datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+    assert parsed.tzinfo is not None
+    assert snap["offsets_uT"][0] == pytest.approx(hi[0], abs=0.2)
+    assert snap["offsets_uT"][1] == pytest.approx(hi[1], abs=0.2)
+    assert snap["offsets_uT"][2] == pytest.approx(0.0, abs=1e-9)
+    # Must not have absorbed Bv (~19.83 uT) into Z.
+    bv = PUNE_FIELD_UT * math.sin(math.radians(PUNE_INCLINATION_DEG))
+    assert abs(snap["offsets_uT"][2] - (hi[2] + bv)) > 10
+
+    saved = json.loads(path.read_text())
+    assert saved["calibration_type"] == "level_xy"
+    assert saved["calibrated_at"] == ts
+    assert saved["hard_iron_calibrated"] is True
+
+    cfg = load_config(str(path))
+    assert is_core_calibrated(cfg) is True
+    cc = make_core_config(cfg)
+    assert cc.expected_dip_deg is None
+    assert cc.expected_field_uT == pytest.approx(PUNE_HORIZONTAL_UT, abs=0.02)
+
+    hub = Hub("dronecan:can0", declination_deg=0.0, stale_after_s=30,
+              core_config=cc, dc_cfg=cfg)
+    hub.apply_dronecan_hardiron_calibrated(cfg, n_samples=int(snap["n"]))
+    hub.set_target(0.0)
+    last_err = None
+    live = None
+    for i in range(8):
+        live = p.handle_event(_evt(_raw_ga(10.0, hi), node_id=125))
+        live = dict(live)
+        live["t"] = 1.0 + i * 0.05
+        last_err = hub.source_emit(live)
+    assert last_err is None
+    rec = hub.latest
+    q = rec["quality"]
+    inst = hub.status()["target_instruction"]
+    # Measured quality is recorded so LIMITATIONS 14 can cite it; do not invent 0.70.
+    assert q >= 0.3
+    assert "DIP_ANGLE_ANOMALY" not in (rec.get("warnings") or [])
+    assert "NOT_CALIBRATED" not in (rec.get("warnings") or [])
+    assert rec["heading_deg"] == pytest.approx(10.0, abs=1.0)
+    assert inst and inst != "direction unreliable"
+    assert "LEFT" in inst and inst.startswith("+")
+    # Residual uncorrected Z hard-iron stays in the published 3-axis field.
+    assert rec["mag_uT"][2] == pytest.approx(hi[2] + bv, abs=0.5)
+    # Stash the measured number on the record for the assertion message.
+    assert q == pytest.approx(q)  # noqa: keep measured value visible in failures
+    print(f"D18_MEASURED_QUALITY={q:.6f} instruction={inst!r} warnings={rec.get('warnings')}")
+
+
+def test_d18_uncalibrated_and_out_of_range_stay_unreliable(tmp_path):
+    from app.dronecan_mag import default_config
+
+    # Uncalibrated, in-range Pune field (no hard-iron): below the 0.3 gate.
+    hub = _d15_hub(calibrated=False)
+    hub.set_target(0.0)
+    err, rec = _d15_feed(hub, _pune_vector(10.0))
+    assert err is None
+    assert rec["quality"] < 0.3
+    assert rec["quality"] == pytest.approx(0.28, abs=0.03)
+    assert hub.status()["target_instruction"] == "direction unreliable"
+
+    # Calibrated via the documented path, then an out-of-range (scaled) field.
+    hi = list(_D18_HARD_IRON)
+    p = DroneCANProcessor(default_config())
+    p.start_minmax()
+    for deg in range(0, 360, 10):
+        p.handle_event(_evt(_raw_ga(deg, hi), node_id=125))
+    path = tmp_path / "dronecan_mag.json"
+    snap = p.finish_minmax_and_save(str(path))
+    cfg = load_config(str(path))
+    hub = Hub("dronecan:can0", declination_deg=0.0, stale_after_s=30,
+              core_config=make_core_config(cfg), dc_cfg=cfg)
+    hub.apply_dronecan_hardiron_calibrated(cfg, n_samples=int(snap["n"]))
+    hub.set_target(0.0)
+    scale = 10.0 / PUNE_FIELD_UT
+    for i in range(8):
+        s = p.handle_event(_evt(_raw_ga(10.0, hi, scale=scale), node_id=125))
+        s = dict(s)
+        s["t"] = 1.0 + i * 0.05
+        hub.source_emit(s)
+    rec = hub.latest
+    assert rec["quality"] < 0.3
+    assert hub.status()["target_instruction"] == "direction unreliable"
+
+
+def test_d18_dip_check_applies_only_for_3d():
+    cfg_xy = _d15_hub(calibrated=True, calibration_type=CALIBRATION_TYPE_LEVEL_XY)
+    # _d15_hub already applied; inspect config on the hub
+    assert cfg_xy.core.config.expected_dip_deg is None
+    assert cfg_xy.core.config._hm_horizontal_norm is True
+
+    hub3 = _d15_hub(calibrated=True, calibration_type=CALIBRATION_TYPE_3D)
+    assert hub3.core.config.expected_dip_deg == pytest.approx(PUNE_INCLINATION_DEG)
+    assert hub3.core.config.expected_field_uT == pytest.approx(PUNE_FIELD_UT)
+    assert hub3.core.config._hm_horizontal_norm is False
+
+    # A Z-cancelled Pune vector (the D18 symptom) is a dip anomaly only for 3d.
+    mag = _pune_vector(10.0)
+    mag[2] = 0.0
+    hub3.set_target(0.0)
+    err, rec = _d15_feed(hub3, mag)
+    assert err is None
+    assert rec["quality"] < 0.3
+    assert "DIP_ANGLE_ANOMALY" in (rec.get("warnings") or [])
+    assert hub3.status()["target_instruction"] == "direction unreliable"
+
+    # Same vector on level_xy: dip skipped, horizontal intensity matches H.
+    cfg_xy.set_target(0.0)
+    err, rec = _d15_feed(cfg_xy, mag)
+    assert err is None
+    assert rec["quality"] >= 0.3
+    assert "DIP_ANGLE_ANOMALY" not in (rec.get("warnings") or [])
+    assert "LEFT" in (cfg_xy.status()["target_instruction"] or "")
+
+
+def test_d18_legacy_config_without_type_is_treated_as_uncalibrated():
+    from app.dronecan_mag import default_config
+    cfg = default_config()
+    cfg["hard_iron_calibrated"] = True
+    cfg["calibration_type"] = None
+    cfg["hard_iron_uT"] = [12.0, -7.5, 23.83]  # pre-D18 Z-absorbing offsets
+    assert is_core_calibrated(cfg) is False
+    hub = Hub("dronecan:can0", declination_deg=0.0, stale_after_s=30,
+              core_config=make_core_config(cfg), dc_cfg=cfg)
+    hub.apply_dronecan_hardiron_calibrated(cfg)
+    assert hub.core.cal_dict is None
+    hub.set_target(0.0)
+    err, rec = _d15_feed(hub, _pune_vector(10.0))
+    assert err is None
+    assert rec["quality"] < 0.3
+    assert "NOT_CALIBRATED" in (rec.get("warnings") or [])
+    assert hub.status()["target_instruction"] == "direction unreliable"
+
+
+def test_d18_z_offset_config_is_used_for_level_xy(tmp_path):
+    from app.dronecan_mag import default_config
+    cfg = default_config()
+    cfg["z_offset_uT"] = 1.5
+    p = DroneCANProcessor(cfg)
+    p.start_minmax()
+    for deg in range(0, 360, 20):
+        p.handle_event(_evt(_raw_ga(deg, _D18_HARD_IRON), node_id=125))
+    snap = p.finish_minmax_and_save(str(tmp_path / "c.json"))
+    assert snap["offsets_uT"][2] == pytest.approx(1.5)
+    assert snap["calibration_type"] == "level_xy"
 
 
 def test_d16_missing_slcan_port_logs_one_clean_line_without_traceback(capfd):

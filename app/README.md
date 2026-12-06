@@ -455,9 +455,9 @@ rate, not the CAN bitrate.
 
 ### Calibration, declination, field-norm
 
-Hard-iron offsets live in `config/dronecan_mag.json` (`hard_iron_uT`). A
-simple on-laptop **rotate-360** calibration estimates them as `(min+max)/2`
-per axis:
+Hard-iron offsets live in `config/dronecan_mag.json` (`hard_iron_uT`). The
+documented on-laptop **rotate-360** path is a **level yaw** (`calibration_type:
+level_xy`):
 
 * UI: when the transport is `dronecan`, the Calibration panel shows
   "Start rotate-360" / "Save offsets". Keep the sensor **level** and turn
@@ -465,28 +465,41 @@ per axis:
 * CLI (no UI):
   `python -m app --source dronecan:can0 --dronecan-calibrate-s 30`
 
-A **level yaw spin only estimates X and Y hard-iron**. The Z offset is
-left biased because a level turn never changes the Z component of the
-field. For a full 3-D hard-iron (all three axes), tumble the sensor
-through many orientations (pitch and roll as well as yaw), not just a
-flat spin. This laptop min/max method still has no soft-iron term.
+A level yaw estimates **only the X and Y** offsets as `(min+max)/2`. The Z
+offset is left at `z_offset_uT` (default 0), because a level turn never
+moves Bz — using `(min_z+max_z)/2` would absorb the vertical Earth field
+(D18). The file also records `calibration_type: "level_xy"` and
+`calibrated_at` (ISO-8601 with timezone). Pre-D18 configs with
+`hard_iron_calibrated: true` but no `calibration_type` are treated as
+**uncalibrated** for go-to-direction; re-run the level-yaw calibration.
+
+A `calibration_type: "3d"` value is supported for an explicit tumble
+(all three axes, including Z). The documented UI/CLI path does not run a
+tumble; it always saves `level_xy`. This laptop min/max method still has
+no soft-iron term.
 
 `--declination` is east-positive and overrides the config. With a dronecan
 source and no flag, the app uses the config value. The shipped default is
 **−0.14°** (0.14° west) at Pune.
 
-Field-norm sanity uses a WMM-2025 total-field estimate for Pune, India
+Field-norm sanity uses a WMM-2025 estimate for Pune, India
 (18.5204°N, 73.8567°E, height 0 m WGS84, 2026-12-06), evaluated with
 `pygeomag` 1.1.0 (model WMM-2025, coefficients released 2024-11-13, valid
-2025.0–2030.0): **F = 43451 nT = 43.451 µT** (about 434.51 mG). Declination
-D = −0.14°, inclination I = 27.16°. Citation: Chulliat et al., 2025, The
+2025.0–2030.0): **F = 43451 nT = 43.451 µT** (about 434.51 mG) and
+**H = 38661 nT = 38.661 µT** (pygeomag `h` = 38660.68 nT; equivalently
+F·cos(I) = 43.451·cos(27.16°) ≈ 38.657 µT). Declination D = −0.14°,
+inclination I = 27.16°. Citation: Chulliat et al., 2025, The
 US/UK World Magnetic Model for 2025-2030, NOAA NCEI / BGS,
 doi:10.25923/prbc-s316. This is a **core-field model**, not a local survey.
-The allowed band is `expected_field_uT ± field_tolerance_frac` (default
-20%). Both the value and the tolerance are in the config file. Out of
-range, the UI flags `FIELD_NORM_OUT_OF_RANGE` and may show DEGRADED. Stale
-data (no message for `stale_after_s`, default 2 s) follows the same
-Unknown/STALE path as the other sources.
+
+When `calibration_type` is `level_xy` or the source is uncalibrated, the
+field-norm check is **horizontal-only** against H (Z is not 3-D
+calibrated). When `calibration_type` is `3d`, the check uses the total
+field F and heading_core also applies `expected_dip_deg`. The allowed
+band is the chosen reference ± `field_tolerance_frac` (default 20%).
+Out of range, the UI flags `FIELD_NORM_OUT_OF_RANGE` and may show
+DEGRADED. Stale data (no message for `stale_after_s`, default 2 s)
+follows the same Unknown/STALE path as the other sources.
 
 Go-to-direction mode works with this source the same as with sim / replay /
 serial.
@@ -555,16 +568,29 @@ serial.
     a real CAN-L4-3100, a real USB-CAN adapter, or a real CAN bus — tests use mocked frames / in-memory
     DSDL objects only. The expected field-norm (43.451 µT at Pune) is a WMM-2025 core-field model
     estimate, not a local survey, and local iron or a different location will move the true total field.
-    A live DroneCAN link is not treated as verified hardware (D8 unchanged). The app points
-    heading_core `CoreConfig.expected_field_uT` at the Pune WMM value 43.451 µT and
-    `expected_dip_deg` at +27.16° (WMM inclination, same sign as heading_core: positive =
-    field down). A saved rotate-360 hard-iron is counted as calibrated for this level-only
-    path (identity heading_core calibration, because offsets are already applied in the
-    source) so a calibrated, level, in-range stream reaches quality 0.70 (no-accel factor
-    0.7) and go-to-direction can show an instruction. Uncalibrated in-range quality is 0.28
-    (uncalibrated factor 0.4 × 0.7), below the 0.3 gate, so the instruction stays
-    "direction unreliable". Out-of-range field magnitude also stays below the gate. Before
-    this fix (D15) the same in-range stream scored 0.1986 because heading_core still used
-    the 50 µT placeholder. A level yaw-spin min/max leaves the Z hard-iron biased; tumble
-    the sensor for a full 3-D estimate. There is no soft-iron. If a heading_core ellipsoid
+    A live DroneCAN link is not treated as verified hardware (D8 unchanged). heading_core
+    itself is not modified. For a `level_xy` or uncalibrated DroneCAN stream the app
+    skips `expected_dip_deg` and points `CoreConfig.expected_field_uT` at the Pune
+    horizontal intensity **H = 38.661 µT** (pygeomag `h`; equivalently F·cos(I)).
+    heading_core's public |B| check is applied to the horizontal components only
+    (Z is zeroed on the estimator input, not on the recorded sample). The dip
+    check (`expected_dip_deg` = +27.16°, same sign as heading_core: positive =
+    field down) is applied only when `calibration_type` is `3d`, together with
+    the total-field reference F = 43.451 µT.
+
+    Before D18, the documented level rotate-360 path used (min+max)/2 on Z and
+    therefore absorbed the vertical field (measured Z error +19.83 to +19.87 µT,
+    dip ≈ 0°, quality **0.0147–0.0149**, `DIP_ANGLE_ANOMALY`, instruction
+    "direction unreliable"). After D18 the same documented path (level yaw,
+    realistic Pune vector F=43.451 µT / I=+27.16° plus hard-iron
+    [12.0, −7.5, 4.0] µT on all three axes, then `finish_minmax_and_save`)
+    was measured at quality **0.700000**, warnings `['NO_ACCEL']`, instruction
+    `+10° → go LEFT`. That 0.700000 is the measured no-accel factor 0.7 with
+    an in-range horizontal field; it is not a promise that a noisy or poorly
+    covered yaw will score 0.70. Uncalibrated in-range quality is 0.28
+    (uncalibrated factor 0.4 × 0.7), below the 0.3 gate. Out-of-range
+    horizontal intensity also stays below the gate. Pre-D18 configs with
+    `hard_iron_calibrated: true` but no `calibration_type` are treated as
+    uncalibrated (legacy Z-absorbing min/max); re-run the level-yaw
+    calibration. There is no soft-iron. If a heading_core ellipsoid
     calibration is also applied, offsets can be double-counted.

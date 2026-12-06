@@ -64,7 +64,7 @@ def main(argv=None):
 
     from .dronecan_mag import (
         DEFAULT_CONFIG_PATH as DRONECAN_CFG, DroneCANUnavailable,
-        load_config as load_dc_cfg, make_core_config,
+        load_config as load_dc_cfg, make_core_config, is_core_calibrated,
     )
     if a.dronecan_config is None:
         a.dronecan_config = DRONECAN_CFG
@@ -85,8 +85,8 @@ def main(argv=None):
     })
     hub = Hub(a.source, declination_deg=decl, stale_after_s=a.stale,
               verified_devices_path=a.verified_devices, target_config=target_cfg,
-              core_config=core_cfg)
-    if dc_cfg and dc_cfg.get("hard_iron_calibrated"):
+              core_config=core_cfg, dc_cfg=dc_cfg)
+    if dc_cfg and is_core_calibrated(dc_cfg):
         hub.apply_dronecan_hardiron_calibrated(dc_cfg)
     if a.calibration:
         import json
