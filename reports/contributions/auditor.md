@@ -51,6 +51,10 @@ Independent audit of local branch `feat-dronecan-source` at `c6fae2b` (parent `f
 
 Items 1–5, 7, 8 PASS. Item 6 FAIL. **Feature verdict: FAIL (virtual scope)** because of **D15 MAJOR** (quality 0.1986 < 0.3 for rotate-360-only, level, in-range, no-accel DroneCAN at the Pune WMM field; go-to-direction stays "direction unreliable"). **D16 MINOR**: missing SLCAN port prints a library traceback; API FAULT is clean. Counts: app/tests 163 passed / 5 skipped (system Python), 168 passed (dev venv and private venv); full repo 732 passed / 44 skipped / 2 failed (the two failures are pre-existing `test_t6_claims` self-scans of target-qa raw grep files at parent `f626fc1`, not a DroneCAN regression). The 433 mG DroneCAN idle log was not found. Nothing hardware-verified. Money spent: none.
 
+## 1f. D17 claims-scanner self-hit (dronecan-qa2, 2026-12-06 ~16:22–16:28 IST)
+
+D17 (MINOR, T6) CLOSED: `tests/test_t6_claims.py` excludes `reports/audit/raw/**` and has a negative test that a claim outside `raw/` is still flagged. Correction: the 707/44/0 figure in the target-heading audit of `4e1d089` was measured before evidence commit `f626fc1`. After the fix, on `dronecan-qa2` (on top of `76a0226`, not pushed): `pytest tests/test_t6_*.py` **174 passed**; full repo **735 passed / 44 skipped / 0 failed**. Feature verdict unchanged: FAIL (virtual scope) on D15. Shared tree still `main` @ `93f26d5`.
+
 ## 2. Tests actually executed (by T6, from clean `git archive` exports, venv from requirements.txt + pyserial, Python 3.13.5; v4 also on 3.12.16 and 3.10.22, see TEST_RESULTS.md)
 | Command | Commit | Result |
 |---|---|---|
@@ -74,6 +78,7 @@ Earlier runs (403976b, 0aaa066, 1befc7b) are listed in TEST_RESULTS.md.
 6. T6's numeric targets have not been reviewed by the owner.
 7. Process incidents caused by T6 (disclosed and repaired): D5 (HEAD detach, cherry-picked as 84fc231) and 9b808b5 (tracker row revert, fixed in 0aaa066).
 8. D15 (OPEN): go-to-direction on a mag-only DroneCAN laptop path at the Pune WMM field stays "direction unreliable" (quality 0.1986). D16 (OPEN, MINOR): SLCAN-open failures print a library traceback.
+9. D17 (CLOSED, 2026-12-06): claims scanner no longer self-scans reports/audit/raw/**.
 
 ## 4. Money spent and paid tools or services
 - Money spent: **none**.

@@ -6,6 +6,20 @@ Every result carries an evidence label. Maintained by the Testing & Technical Au
 Environment: Linux box. Private venvs (under /workspace/audit, never /tmp/hm-venv) built from `requirements.txt` plus pyserial 3.5: Python 3.13.5 (numpy 2.5.5), 3.12.16 (numpy 2.5.5) and 3.10.22 (numpy 2.2.6), all with pytest 9.2.0 and jsonschema 4.26.0. Google Chrome 156.0.8078.47 headless with a fresh temporary profile and private per-launch TMPDIR; Node.
 Code: fresh `git clone`s or clean `git archive <sha>` exports (never the shared working tree), plus T6 `tests/` as committed with this file. Latest run by T6 on 2026-11-27, 11:54–12:17 IST (v5 final, fresh clones of 03fc993 and b1a2153).
 
+## D17 fix (claims-scanner self-hit) + correction of the 707/44/0 figure: 2026-12-06, ~16:22–16:28 IST (Asia/Calcutta)
+
+**Correction:** the target-heading audit figure of **707 passed / 44 skipped / 0 failed** was measured for `4e1d089` *before* the evidence commit `f626fc1` added `reports/audit/raw/target_4e1d089/claims_grep*.txt`. Those files quote the hardware-tag and navigation keywords, so from `f626fc1` onwards (including `c6fae2b` / `76a0226`) `tests/test_t6_claims.py` Q1a and Q1b failed on that self-scan. That was T6 defect **D17** (MINOR), not a product regression.
+
+**Fix** (local branch `dronecan-qa2`, on top of `76a0226`; not pushed): `tests/test_t6_claims.py` excludes `reports/audit/raw/**` (raw audit evidence quotes the patterns on purpose). A negative test plants the same claim text in a temp file outside `raw/` and asserts it is flagged. Product code and docs are still scanned. Private venv Python 3.13.5, private TMPDIR, never port 8080. Shared tree left on `main` at `93f26d5`. Raw: `reports/audit/raw/dronecan_c6fae2b/d17/`.
+
+| Test | Result |
+|---|---|
+| `pytest tests/test_t6_*.py` | **174 passed, 0 skipped, 0 failed** in 115.16 s |
+| Whole repo `pytest -q -rs --junitxml` | **735 passed, 44 skipped, 0 failed** in 206.05 s (732 at `76a0226` + 2 formerly failing claims tests + 1 new D17 negative test) |
+
+**D17 CLOSED.** Feature verdict of the DroneCAN audit is unchanged: **FAIL (virtual scope)** because of D15. Nothing hardware-verified. [SIMULATED]
+
+
 ## D14 residual re-verification (branch d14 @ 68e8d13, UI follow-up): 2026-11-27, ~13:44–13:56 IST
 Code: fresh `git clone` detached at 68e8d13 (on top of f8219df; no product-code change vs b1be52e or 93f26d5). Private venvs (Python 3.13.5 and 3.10.22). Leftovers counted before/after every run: new /tmp/hm-* dirs, Chrome temp entries (in /tmp and the private TMPDIR) and headless Chrome processes. Shared tree left on main at 93f26d5. Raw: `reports/audit/raw/d14_68e8d13/`.
 

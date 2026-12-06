@@ -19,7 +19,7 @@ Items 1–5, 7 and 8 PASS, with the limitations and the MINOR defect D16 listed 
 
 | # | Check | Result |
 |---|---|---|
-| 1 | Test counts reproduce; no regressions vs 707/44/0 at the parent | **PASS** (see the two pre-existing `test_t6_claims` failures already present at `f626fc1`) |
+| 1 | Test counts reproduce; no regressions vs 707/44/0 at the parent | **PASS**. D17 (the two `test_t6_claims` self-hits) is **CLOSED** on `dronecan-qa2`; full repo after the fix: **735 passed / 44 skipped / 0 failed**. |
 | 2 | Heading sign and frame vs DSDL and ArduPilot | **PASS** (board orientation is a limitation) |
 | 3 | Units and WMM field-norm; 433 mG log | **PASS** (the 433 mG DroneCAN idle log was **not found**) |
 | 4 | Calibration maths and config I/O | **PASS** (level yaw-360 cannot recover the Z hard-iron; limitation) |
@@ -41,9 +41,16 @@ Dev claim: 163 passed / 5 skipped on system Python; 168 passed on the venv.
 | Named T6 files including claims, private venv | 102 passed, 2 failed (the two claims tests) | `pytest_t6_named.log` |
 | Full repo, private venv | **732 passed, 44 skipped, 2 failed** in 203.55 s | `pytest_full_privvenv.log`, `junit_full_privvenv.xml` |
 
-Parent `f626fc1` was **707 passed / 44 skipped / 0 failed** when that suite was run *before* the target-heading raw `claims_grep*.txt` files were committed. The same two claims tests already fail on a clean checkout of `f626fc1` (`pytest_t6_claims_parent_f626fc1.log`: 2 failed, 2 passed). Accounting: 707 + 27 new venv app tests − 2 pre-existing claims failures = **732**. The 44 N/A skips are unchanged. The two failures are only `tests.test_t6_claims::test_Q1a_hardware_tag_applied_only_with_logs` and `::test_Q1b_navigation_claims`, which self-scan `reports/audit/raw/target_4e1d089/claims_grep*.txt`. They are **not** a regression of this DroneCAN feature and were not introduced in `c6fae2b`. T6 follow-up: keep raw keyword-scan artifacts out of the claims scanner (or exclude `reports/audit/raw/**`).
+Parent `f626fc1` was reported as **707 passed / 44 skipped / 0 failed** at the target-heading audit of `4e1d089`. **Correction:** that 707/44/0 figure was measured on the tree *before* the `f626fc1` evidence commit landed `reports/audit/raw/target_4e1d089/claims_grep*.txt`. Those files quote the hardware-tag and navigation keywords, so `test_Q1a_hardware_tag_applied_only_with_logs` and `test_Q1b_navigation_claims` already fail on a clean checkout of `f626fc1` (`pytest_t6_claims_parent_f626fc1.log`: 2 failed, 2 passed). They were **not** a regression of this DroneCAN feature and were not introduced in `c6fae2b`. Accounting at `c6fae2b` before the D17 fix: 707 + 27 new venv app tests − 2 claims self-hits = **732 passed / 44 skipped / 2 failed**.
 
-No new product-test failures. The 27 new DroneCAN tests all passed in the venv.
+**D17 CLOSED** on local branch `dronecan-qa2` (on top of `76a0226`): `tests/test_t6_claims.py` now excludes `reports/audit/raw/**`, with a comment explaining that raw audit evidence quotes the patterns on purpose. A negative test (`test_D17_raw_evidence_excluded_but_claims_outside_raw_are_flagged`) plants the same claim text in a temp `app/README.md` (flagged) and under `reports/audit/raw/` (ignored). Product code and docs outside `raw/` are still scanned. After the fix, private-venv rerun (2026-12-06, ~16:22–16:28 IST, Asia/Calcutta):
+
+| Run | Result | Log |
+|---|---|---|
+| `pytest tests/test_t6_*.py` | **174 passed, 0 skipped, 0 failed** in 115.16 s | `d17/pytest_t6_star.log` |
+| Full repo | **735 passed, 44 skipped, 0 failed** in 206.05 s | `d17/pytest_full.log`, `d17/junit_full.xml`. 735 = 732 + 2 formerly failing claims tests + 1 new D17 negative test. |
+
+No new product-test failures. The 27 new DroneCAN tests all passed in the venv. Feature verdict is unchanged: **FAIL (virtual scope)** because of D15.
 
 ## 2. Heading sign and frame — PASS
 
@@ -170,6 +177,7 @@ Checked against official PyDroneCAN docs:
 |---|---|---|---|---|
 | D15 | MAJOR (usability blocker for go-to-direction on the mag-only laptop path) | T5 | At the shipped Pune WMM field, a level, in-range, rotate-360-only, no-accel DroneCAN sample has quality 0.1986 < 0.3, so the instruction stays “direction unreliable”. heading_core still uses the 50 µT placeholder and treats the stream as NOT_CALIBRATED. | OPEN |
 | D16 | MINOR | T5 | A missing SLCAN port prints PyDroneCAN `SerialException` tracebacks to the console; `/api/status` still shows a clean FAULT. | OPEN |
+| D17 | MINOR, owner T6 | T6 | From `f626fc1` onwards, `test_t6_claims` Q1a/Q1b failed because they scanned T6 raw evidence (`reports/audit/raw/target_4e1d089/claims_grep*.txt`) that quotes the claim keywords. | **CLOSED** on `dronecan-qa2`: scanner excludes `reports/audit/raw/**`; negative test confirms a temp file outside `raw/` is still flagged. Full repo 735/44/0. |
 
 ## Limitations (this feature)
 
@@ -181,9 +189,9 @@ Checked against official PyDroneCAN docs:
 6. F11-style identity does not apply: live DroneCAN has no MSP UID allowlist path and is always UNVERIFIED SOURCE. The `source: "hardware"` field is not proof of hardware (D8).
 7. The PM-described 433 mG DroneCAN idle log was not found.
 8. Listener is anonymous (no local node ID).
-9. Pre-existing: `test_t6_claims` self-scans earlier QA `claims_grep` artifacts at `f626fc1` (2 failures). Not caused by this branch.
+9. ~~Pre-existing `test_t6_claims` self-scan of QA `claims_grep` artifacts~~ — filed as D17 and **CLOSED** on `dronecan-qa2` (exclude `reports/audit/raw/**`).
 10. D14 SIGKILL leftover of `/tmp/hm-r-*` is unchanged. L-D3 and F11 on the serial path are unchanged.
 
 ## Shared tree
 
-`/workspace/heading-monitor` was `main` at `93f26d5` before and after this work. Product code in this audit was not modified. This report and the raw evidence are committed only on local branch `dronecan-qa` on top of `c6fae2b`.
+`/workspace/heading-monitor` was `main` at `93f26d5` before and after this work. Product code in this audit was not modified. The original audit report and evidence were committed on local branch `dronecan-qa` (`76a0226`) on top of `c6fae2b`. The D17 fix and this correction live on local branch `dronecan-qa2` on top of `76a0226`. Neither branch was pushed. Shared tree remained `main` at `93f26d5`.

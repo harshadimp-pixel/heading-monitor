@@ -16,6 +16,12 @@ from conftest import ROOT
 SKIP_DIRS = {".git", "__pycache__", ".venv", "node_modules", "tests", "screenshots"}
 SKIP_FILES = {"TEST_PLAN.md", "verification_report.md", "TEST_RESULTS.md"}  # T6's own reports quote the rules
 
+# D17: T6 raw audit evidence under reports/audit/raw/** (for example claims_grep.txt)
+# quotes the hardware-tag and navigation keywords on purpose. Scanning those files is a
+# self-hit, not a product or docs claim. Exclude that tree only; product code, READMEs,
+# and reports outside raw/ are still scanned.
+AUDIT_RAW_PREFIX = "reports/audit/raw"
+
 HW_TAG = re.compile(r"(?i)\[?hardware[- ]verified\]?")
 MENTION_CUES = re.compile(r"(?i)\b(no|not|nothing|none|never|nobody|cannot|can't|requires?|required|until|"
                           r"before any|must not|may not|only (if|when|after)|without a|isn't|is not|are not|carries)\b")
@@ -29,30 +35,60 @@ ADJUDICATED_OK = {
     "docs/math/HEADING_MATH.md": "scope rule section; manually read by T6 (no capability claim).",
 }
 
-def files():
-    for d, ds, fs in os.walk(ROOT):
+def is_audit_raw_evidence(rel: str) -> bool:
+    """True for reports/audit/raw and everything under it (D17)."""
+    norm = rel.replace("\\", "/").lstrip("./")
+    return norm == AUDIT_RAW_PREFIX or norm.startswith(AUDIT_RAW_PREFIX + "/")
+
+def files(root=None):
+    root = os.fspath(root or ROOT)
+    for d, ds, fs in os.walk(root):
+        rel_dir = os.path.relpath(d, root)
+        if rel_dir == os.curdir:
+            rel_dir = ""
+        rel_dir_posix = rel_dir.replace("\\", "/")
+        if is_audit_raw_evidence(rel_dir_posix):
+            ds[:] = []
+            continue
+        # Prune reports/audit/raw so we never descend into it.
+        if rel_dir_posix == "reports/audit" and "raw" in ds:
+            ds.remove("raw")
         ds[:] = [x for x in ds if x not in SKIP_DIRS]
         for f in fs:
             if f in SKIP_FILES: continue
             if f.endswith((".md", ".html", ".js", ".py", ".txt", ".json", ".css")):
+                rel = os.path.join(rel_dir, f) if rel_dir else f
+                if is_audit_raw_evidence(rel.replace("\\", "/")):
+                    continue
                 yield os.path.join(d, f)
 
-def lines():
-    for p in files():
-        rel = os.path.relpath(p, ROOT)
+def lines(root=None):
+    root = os.fspath(root or ROOT)
+    for p in files(root=root):
+        rel = os.path.relpath(p, root)
         for i, line in enumerate(open(p, errors="ignore"), 1):
-            yield rel, i, line.strip()
+            yield rel.replace("\\", "/"), i, line.strip()
 
 def hw_logs_exist():
     d = os.path.join(ROOT, "reports", "hardware_logs")
     return os.path.isdir(d) and any(f for f in os.listdir(d) if not f.startswith("."))
 
-def classify_hw_tags():
+def classify_hw_tags(root=None):
     mentions, applied = [], []
-    for rel, i, l in lines():
+    for rel, i, l in lines(root=root):
         if HW_TAG.search(l):
             (mentions if MENTION_CUES.search(l) else applied).append(f"{rel}:{i}: {l[:220]}")
     return mentions, applied
+
+def classify_nav(root=None):
+    """Return (inventory, red-flag) lists of 'rel:line: text' hits."""
+    inv, red = [], []
+    for rel, i, l in lines(root=root):
+        if NAV.search(l):
+            h = f"{rel}:{i}: {l[:220]}"; inv.append(h)
+            if NAV_RED.search(l) and not NEGATION.search(l) and not any(rel.startswith(k) for k in ADJUDICATED_OK):
+                red.append(h)
+    return inv, red
 
 def test_Q1a_hardware_tag_applied_only_with_logs():
     mentions, applied = classify_hw_tags()
@@ -69,14 +105,27 @@ def test_Q1a_rule_selfcheck():
     assert MENTION_CUES.search("[HARDWARE-VERIFIED] requires a raw log from the physical RM3100")
 
 def test_Q1b_navigation_claims():
-    inv, red = [], []
-    for rel, i, l in lines():
-        if NAV.search(l):
-            h = f"{rel}:{i}: {l[:220]}"; inv.append(h)
-            if NAV_RED.search(l) and not NEGATION.search(l) and not any(rel.startswith(k) for k in ADJUDICATED_OK):
-                red.append(h)
+    inv, red = classify_nav()
     for h in inv: print("NAV?", h)
     assert not red, "Unsupported positioning/navigation claims:\n" + "\n".join(red)
+
+def test_D17_raw_evidence_excluded_but_claims_outside_raw_are_flagged(tmp_path):
+    """D17: quotes under reports/audit/raw/** are ignored; the same text outside raw/ is flagged."""
+    raw_dir = tmp_path / "reports" / "audit" / "raw"
+    raw_dir.mkdir(parents=True)
+    (tmp_path / "app").mkdir()
+    claim_hw = "Heading RMSE 0.4 deg [HARDWARE-VERIFIED]"
+    claim_nav = "The app offers GPS-independent navigation and dead-reckoning."
+    (raw_dir / "claims_grep.txt").write_text(claim_hw + "\n" + claim_nav + "\n", encoding="utf-8")
+    (tmp_path / "app" / "README.md").write_text(claim_hw + "\n" + claim_nav + "\n", encoding="utf-8")
+
+    mentions, applied = classify_hw_tags(root=tmp_path)
+    assert not any("reports/audit/raw" in a for a in applied + mentions), applied + mentions
+    assert any(a.startswith("app/README.md:") for a in applied), applied
+
+    inv, red = classify_nav(root=tmp_path)
+    assert not any("reports/audit/raw" in h for h in inv + red), inv + red
+    assert any(h.startswith("app/README.md:") for h in red), red
 
 def test_Q3_limitations_sections():
     areas = ["docs/hardware", "docs/math", "sim", "docs/firmware", "firmware_bridge", "app"]
