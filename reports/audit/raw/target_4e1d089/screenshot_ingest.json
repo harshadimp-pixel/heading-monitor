@@ -1,0 +1,20 @@
+{
+  "texts": {
+    "sourceBadge": "SIMULATED",
+    "targetInstruction": "+31\u00b0 \u2192 go LEFT",
+    "targetErrorValue": "+31.2\u00b0",
+    "targetHeadingValue": "35.3\u00b0 NE",
+    "headingValue": "35.3\u00b0 NE"
+  },
+  "lock": true,
+  "input": "4.1",
+  "bytes": 294013,
+  "port": 42367,
+  "probe": {
+    "targetDeg": 4.1,
+    "targetErrorDeg": 31.199999999999996,
+    "targetInstruction": "+31\u00b0 \u2192 go LEFT",
+    "targetBand": "red",
+    "targetLockEnabled": true
+  }
+}

@@ -1,0 +1,191 @@
+[
+  {
+    "item": 2,
+    "name": "sign/wrap grid and 359/1, \u00b1180, 0",
+    "ok": true,
+    "detail": "h=1 t=359 got=2.0 exp=2 ind=2.0 inst='+2\u00b0 \u2192 go LEFT' ok=True; h=359 t=1 got=-2.0 exp=-2 ind=-2.0 inst='\u22122\u00b0 \u2192 go RIGHT' ok=True; h=10 t=0 got=10.0 exp=10 ind=10.0 inst='+10\u00b0 \u2192 go LEFT' ok=True; h=0 t=10 got=-10.0 exp=-10 ind=-10.0 inst='\u221210\u00b0 \u2192 go RIGHT' ok=True; h=180 t=0 got=180.0 exp=180 ind=180.0 inst='+180\u00b0 \u2192 go LEFT' ok=True; h=0 t=180 got=180.0 exp=180 ind=180.0 inst='+180\u00b0 \u2192 go LEFT' ok=True; h=270 t=90 got=180.0 exp=180 ind=180.0 inst='+180\u00b0 \u2192 go LEFT' ok=True; h=90 t=270 got=180.0 exp=180 ind=180.0 inst='+180\u00b0 \u2192 go LEFT' ok=True; h=0 t=0 got=0.0 exp=0 ind=0.0 inst='on target' ok=True; h=360 t=0 got=0.0 exp=0 ind=0.0 inst='on target' ok=True; h=8 t=0 got=8.0 exp=8 ind=8.0 inst='+8\u00b0 \u2192 go LEFT' ok=True; h=0 t=5 got=-5.0 exp=-5 ind=-5.0 inst='\u22125\u00b0 \u2192 go RIGHT' ok=True; h=35.3 t=4.1 got=31.199999999999996 exp=31.2 ind=31.199999999999996 inst='+31\u00b0 \u2192 go LEFT' ok=True; 1-deg grid: n=129600 has_+180=True has_-180=False outside=0",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 2,
+    "name": "positive = LEFT is physically correct (heading increases clockwise)",
+    "ok": true,
+    "detail": "heading > target (shortest clockwise) => positive error => turn counter-clockwise (LEFT) to reduce heading. Example 35.3 vs 4.1 = +31.2 go LEFT. UI text and format_instruction agree. \u00b1180 tie stored as +180, instruction '+180\u00b0 \u2192 go LEFT'.",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 3,
+    "name": "band edges without hold, both signs (5, 5+eps, 15, 15+eps, 16)",
+    "ok": true,
+    "detail": "sign=1 abs=0 band_for=green eval=green exp=green; sign=1 abs=5 band_for=green eval=green exp=green; sign=1 abs=5.0 band_for=green eval=green exp=green; sign=1 abs=5.01 band_for=yellow eval=yellow exp=yellow; sign=1 abs=15 band_for=yellow eval=yellow exp=yellow; sign=1 abs=15.01 band_for=red eval=red exp=red; sign=1 abs=16 band_for=red eval=red exp=red; sign=1 abs=180 band_for=red eval=red exp=red; sign=-1 abs=0 band_for=green eval=green exp=green; sign=-1 abs=5 band_for=green eval=green exp=green; sign=-1 abs=5.0 band_for=green eval=green exp=green; sign=-1 abs=5.01 band_for=yellow eval=yellow exp=yellow; sign=-1 abs=15 band_for=yellow eval=yellow exp=yellow; sign=-1 abs=15.01 band_for=red eval=red exp=red; sign=-1 abs=16 band_for=red eval=red exp=red; sign=-1 abs=180 band_for=red eval=red exp=red",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 3,
+    "name": "hysteresis entering and leaving (5\u00b1, 6, 15, 16) both signs",
+    "ok": true,
+    "detail": "abs=5.0 prev=green got=green exp=green ok=True; abs=5.5 prev=green got=green exp=green ok=True; abs=6.0 prev=green got=green exp=green ok=True; abs=6.01 prev=green got=yellow exp=yellow ok=True; abs=15.0 prev=yellow got=yellow exp=yellow ok=True; abs=15.5 prev=yellow got=yellow exp=yellow ok=True; abs=16.0 prev=yellow got=yellow exp=yellow ok=True; abs=16.01 prev=yellow got=red exp=red ok=True; abs=5.0 prev=yellow got=green exp=green ok=True; abs=5.01 prev=yellow got=yellow exp=yellow ok=True; abs=15.0 prev=red got=yellow exp=yellow ok=True; abs=15.01 prev=red got=red exp=red ok=True; eval leave-green sign=1 5.5=green 6.0=green 6.01=yellow ok=True; eval leave-yellow sign=1 15.5=yellow 16.0=yellow 16.01=red ok=True; eval enter-green sign=1 from yellow at 5.0 -> green; eval leave-green sign=-1 5.5=green 6.0=green 6.01=yellow ok=True; eval leave-yellow sign=-1 15.5=yellow 16.0=yellow 16.01=red ok=True; eval enter-green sign=-1 from yellow at 5.0 -> green",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 3,
+    "name": "quality exactly 0.3 is reliable; below is unreliable",
+    "ok": true,
+    "detail": "q=0.3 inst='+10\u00b0 \u2192 go LEFT'; q=0.2999999 inst='direction unreliable'; q=0.2 inst='direction unreliable' err=10.0; q=None inst='+10\u00b0 \u2192 go LEFT' (None is treated as reliable)",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 4,
+    "name": "parse_bearing accepts [0,360] (360->0); rejects NaN/-1/361/empty/None",
+    "ok": true,
+    "detail": "parse(0)=0.0; parse(360)=0.0; parse(360.0)=0.0; parse(359.9)=359.9; parse(45)=45.0; parse(4.1)=4.1; parse(-1) rejected: target must be in [0, 360] degrees (360 is stored as 0); parse(361) rejected: target must be in [0, 360] degrees (360 is stored as 0); parse(360.001) rejected: target must be in [0, 360] degrees (360 is stored as 0); parse(-0.001) rejected: target must be in [0, 360] degrees (360 is stored as 0); parse(nan) rejected: target must be a finite number in [0, 360] degrees; parse(inf) rejected: target must be a finite number in [0, 360] degrees; parse('') rejected: target must be a finite number in [0, 360] degrees; parse('NaN') rejected: target must be a finite number in [0, 360] degrees; parse(None) rejected: target must be a finite number in [0, 360] degrees; parse(True) rejected: target must be a finite number in [0, 360] degrees",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 4,
+    "name": "lock disabled / raises when no heading (hub)",
+    "ok": true,
+    "detail": "lock_available=False instruction='unknown' raised_no_heading=True",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 4,
+    "name": "lock available with a fresh heading (regardless of quality gate in lock_target)",
+    "ok": true,
+    "detail": "lock_available=True quality=0.5 (lock_target checks freshness only, not quality_min)",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 4,
+    "name": "poor quality (quality_min=1 so any real quality is poor): lock remains available; instruction unreliable",
+    "ok": true,
+    "detail": "quality=0.5 before_lock inst='direction unreliable' lock_available=True after_lock inst='direction unreliable' locked_deg=20.0",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 4,
+    "name": "stale heading (>2s): lock unavailable, instruction unknown, lock raises",
+    "ok": true,
+    "detail": "age=2.2011275040003966 lock_available=False inst='unknown' raised=True stale_after_s=2.0",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 4,
+    "name": "ephemeral port not 8080",
+    "ok": true,
+    "detail": "port=41339",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 4,
+    "name": "API: lock without heading -> 409",
+    "ok": true,
+    "detail": "",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 4,
+    "name": "API lock with no heading is 409",
+    "ok": true,
+    "detail": "code=409 body={'ok': False, 'error': 'no heading available'}",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 4,
+    "name": "API 360 stored as 0",
+    "ok": true,
+    "detail": "code=200 {'ok': True, 'target_deg': 0.0}",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 4,
+    "name": "API rejects -1, 361, NaN string, empty string, 'north'",
+    "ok": true,
+    "detail": "{'deg': -1} -> 400 {'ok': False, 'error': 'target must be in [0, 360] degrees (360 is stored as 0)'}; {'deg': 361} -> 400 {'ok': False, 'error': 'target must be in [0, 360] degrees (360 is stored as 0)'}; {'deg': 'NaN'} -> 400 {'ok': False, 'error': 'ValueError: deg must be a number or null'}; {'deg': ''} -> 400 {'ok': False, 'error': 'ValueError: deg must be a number or null'}; {'deg': 'north'} -> 400 {'ok': False, 'error': 'ValueError: deg must be a number or null'}",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 4,
+    "name": "API set 4.1 with heading ~35.3 yields positive LEFT",
+    "ok": true,
+    "detail": "status={'latest_sample_source': 'sim', 'target_deg': 4.1, 'target_error_deg': 31.199999999999996, 'target_instruction': '+31\u00b0 \u2192 go LEFT', 'target_band': 'red', 'target_lock_available': True, 'target_config': {'green_deg': 5.0, 'yellow_deg': 15.0, 'hysteresis_deg': 1.0, 'quality_min': 0.3, 'on_target_deg': 0.5}}",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 4,
+    "name": "API after stale: lock 409, instruction unknown, lock_available false",
+    "ok": true,
+    "detail": "code=409 {'ok': False, 'error': 'no heading available'} inst='unknown' lock_av=False age=1.3040907860004154",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 5,
+    "name": "old example JSONL has no target fields",
+    "ok": true,
+    "detail": "keys=['t', 'source', 'mag_uT', 'mag_raw', 'rm3100_cycle_count', 'accel_g', 'gyro_dps', 'fc_attitude_deg', 'truth', 'meta'] meta={'scenario': 'static', 'seed': 42, 'i': 0, 'disclaimer': 'SIMULATED DATA - not hardware characterisation. RM3100 constants are datasheet typicals (not per-unit); IMU/interference/environment constants are ASSUMED.', 'sim_config': {'scenario': 'static', 'rate_hz': 10.0, 'duration_s': 5.0, 'seed': 42, 'cycle_count': 200, 'field_total_uT': 50.0, 'inclination_deg': 60.0, 'declination_deg': 0.0, 'hard_iron_uT': [0.0, 0.0, 0.0], 'soft_iron': [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]], 'motor_k_uT_per_A': [0.8, -0.4, 1.5], 'env_noise_uT': 0.0, 'imu_noise_scale': 1.0, 'mag_noise_scale': 1.0, 'emit_fc_attitude': True, 'scenario_description': 'level, stationary at true yaw 30 deg; sensor + IMU noise only', 'earth_field_ned_uT': [25.0, 0.0, 43.30127], 'rm3100': {'gain_lsb_per_uT': 75.0, 'noise_uT_1sigma': 0.015, 'field_range_uT': 800.0, 'provisional': False, 'label': '[DATASHEET]', 'source': 'PNI RM3100/RM2100 User Manual V16.0 Table 3-1 (typical @3.0V, Rb=121ohm, Rext=33kohm); matches docs/hardware/FACTSHEET.md (T1, DRAFT, commit bccda22)', 'max_3axis_rate_hz': 146.7, 'rate_within_datasheet_max': True}, 'imu_bias_truth': {'accel_g': [0.004183, 0.006056, 0.000288], 'gyro_dps': [-0.325274, 0.439266, 0.087218]}, 'accel_convention': 'specific force, NED body: level & still -> [0, 0, -1] g'}}",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 5,
+    "name": "replay app port not 8080",
+    "ok": true,
+    "detail": "port=45695",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 5,
+    "name": "replay of old JSONL produces records and does not invent hardware",
+    "ok": true,
+    "detail": "n=1 sources={'sim'} latest_source=sim sensor=OK inst='unknown'",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 5,
+    "name": "CSV/JSONL schema: target_deg and target_error_deg appended; JSONL stays a replayable Sample",
+    "ok": true,
+    "detail": "csv_cols_tail=['device_variant_reported', 'device_uid_reported', 'target_deg', 'target_error_deg'] CSV_COLUMNS[-2:]=['target_deg', 'target_error_deg'] jsonl_source=sim jsonl_meta_targets=(0.0, 29.024107691317205)",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 5,
+    "name": "export.csv has target columns on replay of old file",
+    "ok": true,
+    "detail": "n=9 last_target='' last_err=''",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 5,
+    "name": "search for pre-existing hardware-labelled jsonl in tree (non-raw)",
+    "ok": true,
+    "detail": "found=[]",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 6,
+    "name": "ingest sim + target: source remains sim, not hardware",
+    "ok": true,
+    "detail": "source=sim latest=sim inst='+31\u00b0 \u2192 go LEFT'",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 6,
+    "name": "ingest hardware is not verified / not presented as allowlisted device in record",
+    "ok": true,
+    "detail": "source=hardware verified=False device_status=None",
+    "source": "independent_checks.py"
+  },
+  {
+    "item": 8,
+    "name": "ingest 35.3 / target 4.1 screenshot and DOM (retry, fresh samples)",
+    "ok": true,
+    "detail": "{\"texts\": {\"sourceBadge\": \"SIMULATED\", \"targetInstruction\": \"+31\\u00b0 \\u2192 go LEFT\", \"targetErrorValue\": \"+31.2\\u00b0\", \"targetHeadingValue\": \"35.3\\u00b0 NE\", \"headingValue\": \"35.3\\u00b0 NE\"}, \"lock\": true, \"input\": \"4.1\", \"bytes\": 294013, \"port\": 42367, \"probe\": {\"targetDeg\": 4.1, \"targetErrorDeg\": 31.199999999999996, \"targetInstruction\": \"+31\\u00b0 \\u2192 go LEFT\", \"targetBand\": \"red\", \"targetLockEnabled\": true}}",
+    "source": "screenshot_ingest.py"
+  },
+  {
+    "item": 8,
+    "name": "sim:tilted_spin target 4.1 screenshot",
+    "ok": true,
+    "detail": "texts={'sourceBadge': 'SIMULATED', 'targetInstruction': '+10\u00b0 \u2192 go LEFT', 'targetErrorValue': '+10.1\u00b0', 'targetHeadingValue': '14.2\u00b0 NNE', 'headingValue': '14.2\u00b0 NNE'} api_inst='+4\u00b0 \u2192 go LEFT' api_err=3.921465130424844 heading_when_set=2.725458927810385 bytes=302322 port=40977",
+    "source": "screenshot_and_dom.py"
+  }
+]

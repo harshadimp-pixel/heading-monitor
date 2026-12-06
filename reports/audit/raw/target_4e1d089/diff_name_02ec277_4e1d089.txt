@@ -1,0 +1,13 @@
+M	TEAM_TRACKER.md
+M	app/README.md
+M	app/__main__.py
+M	app/hub.py
+M	app/server.py
+M	app/static/app.js
+M	app/static/index.html
+M	app/static/style.css
+A	app/target_heading.py
+A	app/tests/test_app_target_heading.py
+M	app/tests/test_app_ui_headless.py
+A	config/target_heading.json
+A	reports/screenshots/t5_target_heading_sim.png

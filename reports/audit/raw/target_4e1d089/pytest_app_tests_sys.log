@@ -1,0 +1,5 @@
+...........................................sss.......................... [ 51%]
+.....................................................................    [100%]
+=========================== short test summary info ============================
+SKIPPED [3] app/tests/test_app_d8_serial_provenance.py:250: pyserial not installed (optional; needed for the bridge's --port mode)
+138 passed, 3 skipped in 37.99s

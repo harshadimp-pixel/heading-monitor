@@ -1,0 +1,17 @@
+[
+  {
+    "name": "ingest screenshot wait LEFT",
+    "ok": false,
+    "detail": "page not ready after 20s: (() => { const e = document.getElementById('targetInstruction'); return e && e.textContent.indexOf('LEFT') >= 0 ? true : null; })() -> None; inst='unknown'"
+  },
+  {
+    "name": "ingest 35.3 / target 4.1 screenshot and DOM",
+    "ok": false,
+    "detail": "texts={'sourceBadge': 'NO DATA', 'targetInstruction': 'unknown', 'targetErrorValue': 'Unknown', 'targetHeadingValue': 'Unknown', 'headingValue': 'Unknown'} probe={'targetDeg': 4.1, 'targetErrorDeg': None, 'targetInstruction': 'unknown', 'targetBand': None, 'targetLockEnabled': False} lock=False input='4.1' bytes=289823 port=42539"
+  },
+  {
+    "name": "sim:tilted_spin target 4.1 screenshot",
+    "ok": true,
+    "detail": "texts={'sourceBadge': 'SIMULATED', 'targetInstruction': '+10\u00b0 \u2192 go LEFT', 'targetErrorValue': '+10.1\u00b0', 'targetHeadingValue': '14.2\u00b0 NNE', 'headingValue': '14.2\u00b0 NNE'} api_inst='+4\u00b0 \u2192 go LEFT' api_err=3.921465130424844 heading_when_set=2.725458927810385 bytes=302322 port=40977"
+  }
+]

@@ -1,0 +1,14 @@
+Exception in thread Thread-2 (feeder):
+Traceback (most recent call last):
+  File "/usr/lib/python3.13/threading.py", line 1043, in _bootstrap_inner
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/lib/python3.13/threading.py", line 994, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: feeder() missing 1 required positional argument: 'stop'
+API status before chrome: {'latest_sample_source': None, 'target_deg': 4.1, 'target_error_deg': None, 'target_instruction': 'unknown', 'target_band': None, 'target_lock_available': False, 'target_config': {'green_deg': 5.0, 'yellow_deg': 15.0, 'hysteresis_deg': 1.0, 'quality_min': 0.3, 'on_target_deg': 0.5}}
+FAIL ingest screenshot wait LEFT — page not ready after 20s: (() => { const e = document.getElementById('targetInstruction'); return e && e.textContent.indexOf('LEFT') >= 0 ? true : null; })() -> None; inst='unknown'
+FAIL ingest 35.3 / target 4.1 screenshot and DOM — texts={'sourceBadge': 'NO DATA', 'targetInstruction': 'unknown', 'targetErrorValue': 'Unknown', 'targetHeadingValue': 'Unknown', 'headingValue': 'Unknown'} probe={'targetDeg': 4.1, 'targetErrorDeg': None, 'targetInstruction': 'unknown', 'targetBand': None, 'targetLockEnabled': False} lock=False input='4.1' bytes=289823 port=42539
+PASS sim:tilted_spin target 4.1 screenshot — texts={'sourceBadge': 'SIMULATED', 'targetInstruction': '+10° → go LEFT', 'targetErrorValue': '+10.1°', 'targetHeadingValue': '14.2° NNE', 'headingValue': '14.2° NNE'} api_inst='+4° → go LEFT' api_err=3.921465130424844 heading_when_set=2.725458927810385 bytes=302322 port=40977
+SUMMARY 1/3 passed

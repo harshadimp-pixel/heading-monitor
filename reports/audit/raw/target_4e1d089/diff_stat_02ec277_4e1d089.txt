@@ -1,0 +1,14 @@
+ TEAM_TRACKER.md                               |   3 +-
+ app/README.md                                 |  63 ++++++-
+ app/__main__.py                               |  17 +-
+ app/hub.py                                    |  81 ++++++++-
+ app/server.py                                 |  16 ++
+ app/static/app.js                             |  66 ++++++-
+ app/static/index.html                         |  44 ++++-
+ app/static/style.css                          |  16 +-
+ app/target_heading.py                         | 168 +++++++++++++++++
+ app/tests/test_app_target_heading.py          | 248 ++++++++++++++++++++++++++
+ app/tests/test_app_ui_headless.py             |  43 +++++
+ config/target_heading.json                    |   7 +
+ reports/screenshots/t5_target_heading_sim.png | Bin 0 -> 323815 bytes
+ 13 files changed, 746 insertions(+), 26 deletions(-)
