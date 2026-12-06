@@ -1,0 +1,56 @@
+{
+  "status_sensor": "OK",
+  "status_reason": "",
+  "target_instruction": "direction unreliable",
+  "target_band": null,
+  "target_error_deg": 9.86,
+  "latest": {
+    "source": "hardware",
+    "heading_deg": 9.86,
+    "heading_raw_deg": 9.86,
+    "quality": 0.1985840120216179,
+    "warnings": [
+      "NOT_CALIBRATED",
+      "NO_ACCEL"
+    ],
+    "calibrated": false,
+    "field_uT": 43.451,
+    "sensor_status": "OK",
+    "transport": "dronecan",
+    "device_verified": false,
+    "device_status": null,
+    "original_source": null,
+    "error": null,
+    "target_instruction": "direction unreliable",
+    "target_error_deg": 9.86,
+    "target_band": null
+  },
+  "history_last": {
+    "source": "hardware",
+    "heading_deg": 9.86,
+    "heading_raw_deg": 9.86,
+    "quality": 0.1985840120216179,
+    "warnings": [
+      "NOT_CALIBRATED",
+      "NO_ACCEL"
+    ],
+    "calibrated": false,
+    "field_uT": 43.451,
+    "sensor_status": "OK",
+    "transport": "dronecan",
+    "device_verified": false,
+    "device_status": null,
+    "original_source": null,
+    "error": null,
+    "target_instruction": "direction unreliable",
+    "target_error_deg": 9.86,
+    "target_band": null
+  },
+  "counts": {
+    "received": 8,
+    "accepted": 8,
+    "invalid": 0,
+    "dropped_by_test_control": 0,
+    "gps_invalid": 0
+  }
+}

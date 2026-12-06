@@ -1,0 +1,63 @@
+GeoMag version/docs: Python port of the Legacy C code provided by NOAA for the World Magnetic Model (WMM).
+
+It defaults to using the WMM-2025 Coefficient file (WMM.COF) valid for 2025.0 - 2030.0.
+
+Included are the followi
+type: <class 'pygeomag.geomag.GeoMag'>
+dir sample: ['calculate', 'life_span', 'model', 'release_date']
+has calculate <bound method GeoMag.calculate of <pygeomag.geomag.GeoMag object at 0x7f64922dea50>>
+decimal year: 2026.9287671232876
+date: 2026-12-06
+model WMM-2025
+============================================================
+Pune_config lat 18.5204 lon 73.8567 alt_km_or_m? 0.0
+  alt=0.0
+  d=-0.14173441057527414
+  dec=-0.14173441057527414
+  dip=27.1578440004941
+  f=43451.049593709155
+  glat=18.5204
+  glon=73.8567
+  gv=None
+  h=38660.67771568901
+  i=27.1578440004941
+  in_blackout_zone=False
+  in_caution_zone=False
+  inclination=27.1578440004941
+  is_high_resolution=False
+  ti=43451.049593709155
+  time=2026.9287671232876
+  total_intensity=43451.049593709155
+  x=38660.55942662786
+  y=-95.63606301364804
+  z=19832.94505005748
+  DERIVED F_nT=43451.049593709155 F_uT=4345.1050 F_mG=434.5105  (1 nT=0.01 mG; 1 uT=10 mG)
+  DERIVED D_deg=-0.14173441057527414 I_deg=27.1578440004941
+  CORRECT if F in nT: F_uT=43.4510 F_mG=434.5105
+  vs config 43.451 uT / 434.51 mG
+============================================================
+Dhayari_PM lat 18.45 lon 73.8 alt_km_or_m? 0.0
+  alt=0.0
+  d=-0.1501258506750864
+  dec=-0.1501258506750864
+  dip=27.012657347276917
+  f=43415.029401600244
+  glat=18.45
+  glon=73.8
+  gv=None
+  h=38678.71931527374
+  i=27.012657347276917
+  in_blackout_zone=False
+  in_caution_zone=False
+  inclination=27.012657347276917
+  is_high_resolution=False
+  ti=43415.029401600244
+  time=2026.9287671232876
+  total_intensity=43415.029401600244
+  x=38678.58654295512
+  y=-101.34549255439052
+  z=19718.55598344067
+  DERIVED F_nT=43415.029401600244 F_uT=4341.5029 F_mG=434.1503  (1 nT=0.01 mG; 1 uT=10 mG)
+  DERIVED D_deg=-0.1501258506750864 I_deg=27.012657347276917
+  CORRECT if F in nT: F_uT=43.4150 F_mG=434.1503
+  vs config 43.451 uT / 434.51 mG

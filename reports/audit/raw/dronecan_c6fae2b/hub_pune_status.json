@@ -1,0 +1,26 @@
+{
+  "sensor_status": "OK",
+  "sensor_status_reason": "",
+  "latest_sample_source": "hardware",
+  "target_instruction": "unknown",
+  "target_band": null,
+  "target_deg": null,
+  "core": {
+    "heading_core_importable": true,
+    "estimator_backend": "heading_core",
+    "calibration_backend": null,
+    "declination_deg": -0.14
+  },
+  "source_spec": "dronecan:can0",
+  "source_status": {
+    "transport": "dronecan",
+    "state": "starting"
+  },
+  "verified_devices": {
+    "path": "/workspace/audit/dronecan_c6fae2b/clone/config/verified_devices.json",
+    "exists": true,
+    "count": 0,
+    "error": null,
+    "loader": "firmware_bridge.identity.load_allowlist"
+  }
+}

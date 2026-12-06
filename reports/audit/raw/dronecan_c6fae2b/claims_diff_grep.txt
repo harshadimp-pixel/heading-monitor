@@ -1,0 +1,19 @@
+===== added lines f626fc1..c6fae2b (product/docs) =====
+(no keyword matches in added lines)
+
+===== all changed files =====
+ TEAM_TRACKER.md                       |   1 +
+ app/README.md                         | 120 +++++++-
+ app/__main__.py                       |  64 +++-
+ app/dronecan_mag.py                   | 541 ++++++++++++++++++++++++++++++++++
+ app/dronecan_source.py                | 154 ++++++++++
+ app/hub.py                            |  13 +-
+ app/server.py                         |  23 ++
+ app/sources.py                        |  17 +-
+ app/static/app.js                     |  41 ++-
+ app/static/index.html                 |  16 +
+ app/static/style.css                  |   5 +
+ app/tests/test_app_dronecan_source.py | 422 ++++++++++++++++++++++++++
+ app/tests/test_app_ui_headless.py     |  22 ++
+ config/dronecan_mag.json              |  17 ++
+ 14 files changed, 1442 insertions(+), 14 deletions(-)

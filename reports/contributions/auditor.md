@@ -45,6 +45,12 @@
 - Full repo: **661 passed, 44 skipped, 0 failed** on 3.13.5 and 3.10.22. No product-code change vs 93f26d5.
 - **D14 CLOSED.** Verdict unchanged: **PASS (virtual scope), pending independent Codex re-verification.** Detail: verification_report.md §2l, TEST_RESULTS.md, `reports/audit/raw/d14_68e8d13/`.
 
+## 1e. feat-dronecan-source audit (c6fae2b, 2026-12-06 ~16:02–16:19 IST)
+
+Independent audit of local branch `feat-dronecan-source` at `c6fae2b` (parent `f626fc1`), committed on `dronecan-qa`. Fresh clone, private venv, never port 8080, product code untouched. Report: `reports/audit/dronecan_source_audit.md`; raw evidence: `reports/audit/raw/dronecan_c6fae2b/`.
+
+Items 1–5, 7, 8 PASS. Item 6 FAIL. **Feature verdict: FAIL (virtual scope)** because of **D15 MAJOR** (quality 0.1986 < 0.3 for rotate-360-only, level, in-range, no-accel DroneCAN at the Pune WMM field; go-to-direction stays "direction unreliable"). **D16 MINOR**: missing SLCAN port prints a library traceback; API FAULT is clean. Counts: app/tests 163 passed / 5 skipped (system Python), 168 passed (dev venv and private venv); full repo 732 passed / 44 skipped / 2 failed (the two failures are pre-existing `test_t6_claims` self-scans of target-qa raw grep files at parent `f626fc1`, not a DroneCAN regression). The 433 mG DroneCAN idle log was not found. Nothing hardware-verified. Money spent: none.
+
 ## 2. Tests actually executed (by T6, from clean `git archive` exports, venv from requirements.txt + pyserial, Python 3.13.5; v4 also on 3.12.16 and 3.10.22, see TEST_RESULTS.md)
 | Command | Commit | Result |
 |---|---|---|
@@ -67,6 +73,7 @@ Earlier runs (403976b, 0aaa066, 1befc7b) are listed in TEST_RESULTS.md.
 5. UI checked through headless-Chrome DOM text and the API, not pixels; the demo video was not inspected frame by frame.
 6. T6's numeric targets have not been reviewed by the owner.
 7. Process incidents caused by T6 (disclosed and repaired): D5 (HEAD detach, cherry-picked as 84fc231) and 9b808b5 (tracker row revert, fixed in 0aaa066).
+8. D15 (OPEN): go-to-direction on a mag-only DroneCAN laptop path at the Pune WMM field stays "direction unreliable" (quality 0.1986). D16 (OPEN, MINOR): SLCAN-open failures print a library traceback.
 
 ## 4. Money spent and paid tools or services
 - Money spent: **none**.

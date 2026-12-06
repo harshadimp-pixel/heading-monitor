@@ -1,0 +1,82 @@
+{
+    "server_time_ms": 1796553709834.4417,
+    "source_spec": "dronecan:/dev/ttyACM_DOES_NOT_EXIST",
+    "source_status": {
+        "transport": "dronecan",
+        "state": "fault",
+        "backend": "pydronecan 1.0.27",
+        "detail": "failed to open DroneCAN interface '/dev/ttyACM_DOES_NOT_EXIST': [Errno 2] could not open port /dev/ttyACM_DOES_NOT_EXIST: [Errno 2] No such file or directory: '/dev/ttyACM_DOES_NOT_EXIST'",
+        "iface": "/dev/ttyACM_DOES_NOT_EXIST",
+        "bitrate": 1000000,
+        "node_filter": null,
+        "level_only": true,
+        "heading_mode": "LEVEL-ONLY"
+    },
+    "verified_devices": {
+        "path": "/workspace/audit/dronecan_c6fae2b/clone/config/verified_devices.json",
+        "exists": true,
+        "count": 0,
+        "error": null,
+        "loader": "firmware_bridge.identity.load_allowlist"
+    },
+    "latest_sample_source": null,
+    "last_sample_age_s": null,
+    "stale_after_s": 60.0,
+    "rate_hz": 0.0,
+    "sensor_status": "FAULT",
+    "sensor_status_reason": "failed to open DroneCAN interface '/dev/ttyACM_DOES_NOT_EXIST': [Errno 2] could not open port /dev/ttyACM_DOES_NOT_EXIST: [Errno 2] No such file or directory: '/dev/ttyACM_DOES_NOT_EXIST'",
+    "core": {
+        "heading_core_importable": true,
+        "estimator_backend": "none",
+        "calibration_backend": null,
+        "declination_deg": -0.14
+    },
+    "calibration": {
+        "active": false,
+        "backend": null,
+        "params": null
+    },
+    "wizard": {
+        "collecting": false,
+        "n": 0,
+        "target": 300,
+        "heading_bins_covered": 0,
+        "heading_bins_total": 12,
+        "octants_covered": 0,
+        "octants_total": 8,
+        "result": null,
+        "result_backend": null,
+        "error": null
+    },
+    "recording": null,
+    "reference_deg": null,
+    "target_deg": null,
+    "target_error_deg": null,
+    "target_instruction": "unknown",
+    "target_band": null,
+    "target_lock_available": false,
+    "target_config": {
+        "green_deg": 5.0,
+        "yellow_deg": 15.0,
+        "hysteresis_deg": 1.0,
+        "quality_min": 0.3,
+        "on_target_deg": 0.5
+    },
+    "paused": false,
+    "dropout_remaining_s": 0.0,
+    "counts": {
+        "received": 0,
+        "accepted": 0,
+        "invalid": 0,
+        "dropped_by_test_control": 0,
+        "gps_invalid": 0
+    },
+    "last_error": null,
+    "gps": {
+        "status": "unknown",
+        "fix": null,
+        "num_sat": null,
+        "hdop": null,
+        "note": "GPS availability comes only from the optional sample.gps object (fix, satellites, HDOP). Absent or unknown fix is shown as Unknown. No coordinates are used, and nothing is inferred from heading."
+    }
+}

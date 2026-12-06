@@ -1,0 +1,67 @@
+=== rg 433 in heading-monitor, wt_dronecan, audit, flightlog, workspace (filenames + content) ===
+--- content matches (bounded) ---
+
+--- filenames containing 433 or idle/mag log ---
+/workspace/audit/dronecan_c6fae2b/out/search_433_log.txt
+/workspace/audit/hm_mirror.git/objects/d0/8f4b78b884386001e91c3304ef62734af43393
+/workspace/audit/hm_mirror.git/objects/89/4aaa54b67efe08bcaadda86fa9e5dd02ae433c
+/workspace/audit/hm_mirror.git/objects/20/4336bcd7ec9883df4fae7d303d73ae28ad6ef5
+/workspace/audit/hm_mirror.git/objects/e9/26562d7e4f637aa26d44b8c27fbe433f8678f1
+/workspace/audit/hm_mirror.git/objects/d2/fce4333446260095edaae6b535e45358e8a5fd
+/workspace/audit/hm_mirror.git/objects/46/edf51dbf156ad9237d028433fb345802aab4af
+
+--- flightlog listing ---
+total 237548
+drwxr-xr-x   4 box box      4096 Dec  6 15:37 .
+drwxr-xr-x. 18 box box      4096 Dec  6 15:48 ..
+-rw-r--r--   1 box box    120994 Dec  6 15:28 INVALID_log2_walk_dr_tracks.png
+-rw-r--r--   1 box box    210796 Dec  6 15:28 INVALID_log2_walk_heading.png
+-rw-r--r--   1 box box       725 Dec  6 15:31 REPORT.md
+-rw-r--r--   1 box box      9091 Dec  6 15:28 analyze.py
+-rw-r--r--   1 box box       946 Dec  6 15:24 basics.py
+-rw-r--r--   1 box box      1460 Dec  6 15:24 basics_log1_00000009.txt
+-rw-r--r--   1 box box      2910 Dec  6 15:24 basics_log2_00000008.txt
+-rw-r--r--   1 box box      3537 Dec  6 15:24 cols_log1_00000009.txt
+-rw-r--r--   1 box box      3568 Dec  6 15:24 cols_log2_00000008.txt
+-rw-r--r--   1 box box      2747 Dec  6 15:28 ekfmag.py
+-rw-r--r--   1 box box      1064 Dec  6 15:25 explore.py
+-rw-r--r--   1 box box       749 Dec  6 15:24 extract.py
+-rw-r--r--   1 box box    465227 Dec  6 15:29 first.png
+-rw-r--r--   1 box box  31916032 Dec  6 15:12 log1_00000009.bin
+-rw-r--r--   1 box box   4578409 Dec  6 15:24 log1_00000009.pkl
+-rw-r--r--   1 box box      6847 Dec  6 15:27 log1_analysis_out.txt
+-rw-r--r--   1 box box    162251 Dec  6 15:27 log1_dr_tracks.png
+-rw-r--r--   1 box box      1402 Dec  6 15:28 log1_ekfmag.txt
+-rw-r--r--   1 box box    161078 Dec  6 15:27 log1_heading.png
+-rw-r--r--   1 box box     27618 Dec  6 15:27 log1_heading_vs_gps.csv
+-rw-r--r--   1 box box      1819 Dec  6 15:38 log1_latlon_per_second.csv
+-rw-r--r--   1 box box      5070 Dec  6 15:38 log1_latlon_per_second.md
+-rw-r--r--   1 box box     87826 Dec  6 15:27 log1_mag0_vs_current.csv
+-rw-r--r--   1 box box     86739 Dec  6 15:27 log1_mag1_vs_current.csv
+-rw-r--r--   1 box box      7181 Dec  6 15:27 log1_results.json
+-rw-r--r--   1 box box 141230080 Dec  6 15:23 log2_00000008.bin
+-rw-r--r--   1 box box  19495619 Dec  6 15:24 log2_00000008.pkl
+-rw-r--r--   1 box box      1554 Dec  6 15:28 log2_ekfmag.txt
+-rw-r--r--   1 box box      4762 Dec  6 15:28 log2_walk_analysis_out.txt
+-rw-r--r--   1 box box     68283 Dec  6 15:28 log2_walk_heading_vs_gps.csv
+-rw-r--r--   1 box box    186404 Dec  6 15:28 log2_walk_mag0_vs_current.csv
+-rw-r--r--   1 box box    322407 Dec  6 15:28 log2_walk_mag1_vs_current.csv
+-rw-r--r--   1 box box      5023 Dec  6 15:28 log2_walk_results.json
+-rw-r--r--   1 box box    248523 Dec  6 15:29 old_first.png
+-rw-r--r--   1 box box   1219557 Dec  6 15:29 osd_0.png
+-rw-r--r--   1 box box   1580110 Dec  6 15:29 osd_1.png
+-rw-r--r--   1 box box      1031 Dec  6 15:24 setup.py
+-rw-r--r--   1 box box      5319 Dec  6 15:24 setup_log1.txt
+-rw-r--r--   1 box box      5300 Dec  6 15:24 setup_log2.txt
+-rw-r--r--   1 box box    835214 Dec  6 15:29 sheet0.png
+-rw-r--r--   1 box box    867727 Dec  6 15:29 sheet1.png
+-rw-r--r--   1 box box   1091086 Dec  6 15:29 sheet2.png
+drwxr-xr-x   6 box box      4096 Dec  6 15:03 venv
+drwxr-xr-x   2 box box      4096 Dec  6 15:29 vframes
+-rw-r--r--   1 box box  38115345 Dec  6 15:12 video.mov
+
+--- README mentions of user log / 433 / 434 ---
+/workspace/audit/dronecan_c6fae2b/clone/app/README.md:421:# optional: only accept the published node id (user log: 125)
+/workspace/audit/dronecan_c6fae2b/clone/app/README.md:469:2025.0–2030.0): **F = 43451 nT = 43.451 µT** (about 434.51 mG). Declination
+/workspace/wt_dronecan/app/README.md:421:# optional: only accept the published node id (user log: 125)
+/workspace/wt_dronecan/app/README.md:469:2025.0–2030.0): **F = 43451 nT = 43.451 µT** (about 434.51 mG). Declination

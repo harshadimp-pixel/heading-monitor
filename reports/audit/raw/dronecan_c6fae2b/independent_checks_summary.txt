@@ -1,0 +1,18 @@
+independent_checks summary
+
+heading cases: N=0.0000 err=0, E=90.0000 err=0, S=180.0000 err=0, W=270.0000 err=0, 45=45.0000 err=0, 359=359.0000 err=0, 1=1.0000 err=0
+units gauss*1000=mG identity: True; window [34.7608,52.1412] uT
+cal level-yaw est=[12.047736235728273, -7.558409878562863, 23.87265975427834] err=[0.0477362357282729, -0.058409878562862616, 19.87265975427834] (Z bias ~ 19.834)
+cal tumble est=[12.081577207603065, -7.224361392436659, 3.9084252856282724] err=[0.08157720760306475, 0.2756386075633408, -0.0915747143717276]
+stale: no_msg=True fresh=False old=True
+quality:
+  A_hardiron_only_Pune_defaultCore: q=0.1986 >0.3? False  cal=False  B=43.451 ref=50.0  warns=['NOT_CALIBRATED', 'NO_ACCEL']
+  B_hardiron_only_Pune_coreExpectsWMM: q=0.3500 >0.3? True  cal=False  B=43.451 ref=43.451  warns=['NOT_CALIBRATED', 'NO_ACCEL']
+  C_headingcore_cal_with_field_uT_no_accel: q=0.7000 >0.3? True  cal=True  B=43.451 ref=43.451  warns=['NO_ACCEL']
+  D_headingcore_cal_no_field_uT_refs50: q=0.3972 >0.3? True  cal=True  B=43.451 ref=50.0  warns=['NO_ACCEL']
+  E_window_lo_hardiron_only: q=0.0682 >0.3? False  cal=False  B=34.761 ref=50.0  warns=['NOT_CALIBRATED', 'NO_ACCEL', 'FIELD_MAGNITUDE_OUT_OF_RANGE']
+  E_window_hi_hardiron_only: q=0.3236 >0.3? True  cal=False  B=52.141 ref=50.0  warns=['NOT_CALIBRATED', 'NO_ACCEL']
+  E_50uT_hardiron_only: q=0.3500 >0.3? True  cal=False  B=50.000 ref=50.0  warns=['NOT_CALIBRATED', 'NO_ACCEL']
+  G_Dhayari_43.415_hardiron_only: q=0.1976 >0.3? False  cal=False  B=43.415 ref=50.0  warns=['NOT_CALIBRATED', 'NO_ACCEL']
+theory A q=0.1986
+build_sample source=hardware meta={'level_only': True, 'heading_mode': 'LEVEL-ONLY', 'field_norm_uT': None, 'field_norm_ok': True, 'stale': False, 'dronecan': {'node_id': 125, 'message': 'MagneticFieldStrength', 'sensor_id': None, 'iface': 'can0'}}

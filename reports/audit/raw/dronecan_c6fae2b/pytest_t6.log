@@ -1,0 +1,14 @@
+
+==================================== ERRORS ====================================
+____________________ ERROR collecting tests/test_t6_msp.py _____________________
+ImportError while importing test module '/workspace/audit/dronecan_c6fae2b/clone/tests/test_t6_msp.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_t6_msp.py:3: in <module>
+    import json, os, random, struct, subprocess, sys, tempfile, pytest, jsonschema
+E   ModuleNotFoundError: No module named 'jsonschema'
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.18s

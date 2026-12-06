@@ -1,0 +1,8 @@
+...........................................sss.......................ss. [ 42%]
+........................................................................ [ 85%]
+........................                                                 [100%]
+=========================== short test summary info ============================
+SKIPPED [3] app/tests/test_app_d8_serial_provenance.py:250: pyserial not installed (optional; needed for the bridge's --port mode)
+SKIPPED [1] app/tests/test_app_dronecan_source.py:352: could not import 'dronecan': No module named 'dronecan'
+SKIPPED [1] app/tests/test_app_dronecan_source.py:364: could not import 'dronecan': No module named 'dronecan'
+163 passed, 5 skipped in 37.79s

@@ -1,0 +1,498 @@
+{
+  "quality_min": 0.3,
+  "nominal_field_uT_core": 50.0,
+  "heading": [
+    {
+      "case": "N",
+      "psi": 0.0,
+      "Bx": 38.661,
+      "By": -0.0,
+      "Bz": 19.83,
+      "level_heading_deg": 0.0,
+      "atan2_minusBy_Bx": 0.0,
+      "true_decl0": 0.0,
+      "true_pune_decl": 359.86,
+      "err_vs_psi": 0.0,
+      "pass": true
+    },
+    {
+      "case": "E",
+      "psi": 90.0,
+      "Bx": 2.3673034950917913e-15,
+      "By": -38.661,
+      "Bz": 19.83,
+      "level_heading_deg": 90.0,
+      "atan2_minusBy_Bx": 90.0,
+      "true_decl0": 90.0,
+      "true_pune_decl": 89.86,
+      "err_vs_psi": 0.0,
+      "pass": true
+    },
+    {
+      "case": "S",
+      "psi": 180.0,
+      "Bx": -38.661,
+      "By": -4.7346069901835825e-15,
+      "Bz": 19.83,
+      "level_heading_deg": 180.0,
+      "atan2_minusBy_Bx": 180.0,
+      "true_decl0": 180.0,
+      "true_pune_decl": 179.86,
+      "err_vs_psi": 0.0,
+      "pass": true
+    },
+    {
+      "case": "W",
+      "psi": 270.0,
+      "Bx": -7.101910485275373e-15,
+      "By": 38.661,
+      "Bz": 19.83,
+      "level_heading_deg": 270.0,
+      "atan2_minusBy_Bx": 270.0,
+      "true_decl0": 270.0,
+      "true_pune_decl": 269.86,
+      "err_vs_psi": 0.0,
+      "pass": true
+    },
+    {
+      "case": "45",
+      "psi": 45.0,
+      "Bx": 27.337455267453116,
+      "By": -27.337455267453112,
+      "Bz": 19.83,
+      "level_heading_deg": 45.0,
+      "atan2_minusBy_Bx": 45.0,
+      "true_decl0": 45.0,
+      "true_pune_decl": 44.86,
+      "err_vs_psi": 0.0,
+      "pass": true
+    },
+    {
+      "case": "359",
+      "psi": 359.0,
+      "Bx": 38.65511174244124,
+      "By": 0.6747274852718197,
+      "Bz": 19.83,
+      "level_heading_deg": 359.0,
+      "atan2_minusBy_Bx": 359.0,
+      "true_decl0": 359.0,
+      "true_pune_decl": 358.86,
+      "err_vs_psi": 0.0,
+      "pass": true
+    },
+    {
+      "case": "1",
+      "psi": 1.0,
+      "Bx": 38.65511174244124,
+      "By": -0.6747274852718179,
+      "Bz": 19.83,
+      "level_heading_deg": 1.0,
+      "atan2_minusBy_Bx": 1.0,
+      "true_decl0": 1.0,
+      "true_pune_decl": 0.86,
+      "err_vs_psi": 0.0,
+      "pass": true
+    }
+  ],
+  "units": {
+    "GAUSS_TO_UT": 100.0,
+    "example_ga": [
+      0.38661,
+      0.0,
+      0.1983
+    ],
+    "example_uT": [
+      38.661,
+      0.0,
+      19.830000000000002
+    ],
+    "example_mG_from_uT": [
+      386.61,
+      0.0,
+      198.3
+    ],
+    "gauss_times_1000_equals_mG_identity": true,
+    "norm_window": [
+      {
+        "label": "exact_Pune",
+        "norm_uT": 43.451,
+        "ok": true,
+        "window_uT": [
+          34.7608,
+          52.1412
+        ],
+        "window_mG": [
+          347.60800000000006,
+          521.412
+        ]
+      },
+      {
+        "label": "Dhayari_WMM",
+        "norm_uT": 43.415,
+        "ok": true,
+        "window_uT": [
+          34.7608,
+          52.1412
+        ],
+        "window_mG": [
+          347.60800000000006,
+          521.412
+        ]
+      },
+      {
+        "label": "433mG_hypothetical_not_a_found_log",
+        "norm_uT": 43.3,
+        "ok": true,
+        "window_uT": [
+          34.7608,
+          52.1412
+        ],
+        "window_mG": [
+          347.60800000000006,
+          521.412
+        ]
+      },
+      {
+        "label": "434.51mG",
+        "norm_uT": 43.451,
+        "ok": true,
+        "window_uT": [
+          34.7608,
+          52.1412
+        ],
+        "window_mG": [
+          347.60800000000006,
+          521.412
+        ]
+      },
+      {
+        "label": "window_lo",
+        "norm_uT": 34.7608,
+        "ok": true,
+        "window_uT": [
+          34.7608,
+          52.1412
+        ],
+        "window_mG": [
+          347.60800000000006,
+          521.412
+        ]
+      },
+      {
+        "label": "window_hi",
+        "norm_uT": 52.1412,
+        "ok": true,
+        "window_uT": [
+          34.7608,
+          52.1412
+        ],
+        "window_mG": [
+          347.60800000000006,
+          521.412
+        ]
+      },
+      {
+        "label": "just_below_lo",
+        "norm_uT": 34.759800000000006,
+        "ok": false,
+        "window_uT": [
+          34.7608,
+          52.1412
+        ],
+        "window_mG": [
+          347.60800000000006,
+          521.412
+        ]
+      },
+      {
+        "label": "just_above_hi",
+        "norm_uT": 52.142199999999995,
+        "ok": false,
+        "window_uT": [
+          34.7608,
+          52.1412
+        ],
+        "window_mG": [
+          347.60800000000006,
+          521.412
+        ]
+      },
+      {
+        "label": "50uT_core_placeholder",
+        "norm_uT": 50.0,
+        "ok": true,
+        "window_uT": [
+          34.7608,
+          52.1412
+        ],
+        "window_mG": [
+          347.60800000000006,
+          521.412
+        ]
+      }
+    ]
+  },
+  "calibration": {
+    "true_offsets_uT": [
+      12.0,
+      -7.5,
+      4.0
+    ],
+    "noise_std_uT": 0.3,
+    "earth_Bh_uT": 38.65988726340406,
+    "earth_Bv_uT": 19.83437717148912,
+    "level_yaw_minmax": [
+      12.047736235728273,
+      -7.558409878562863,
+      23.87265975427834
+    ],
+    "level_yaw_error": [
+      0.0477362357282729,
+      -0.058409878562862616,
+      19.87265975427834
+    ],
+    "level_yaw_Z_expected_bias_approx_Bv": 19.83437717148912,
+    "tumble_minmax": [
+      12.081577207603065,
+      -7.224361392436659,
+      3.9084252856282724
+    ],
+    "tumble_error": [
+      0.08157720760306475,
+      0.2756386075633408,
+      -0.0915747143717276
+    ],
+    "errors": {
+      "inverted": "min/max calibration: a max is smaller than the corresponding min",
+      "nan": "expected 3 finite numbers"
+    },
+    "config_io": {
+      "default_path": "/workspace/audit/dronecan_c6fae2b/clone/config/dronecan_mag.json",
+      "saved_path": "/tmp/dc-cfg-hyvujrvm/dronecan_mag.json",
+      "roundtrip_offsets": [
+        12.047736235728273,
+        -7.558409878562863,
+        23.87265975427834
+      ],
+      "roundtrip_match": true,
+      "missing_file_fills_defaults": true,
+      "malformed": "JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+      "malformed_list": "dronecan config /tmp/dc-cfg-hyvujrvm/list.json must be a JSON object",
+      "partial_decl": 1.5,
+      "partial_keeps_expected_field": 43.451
+    }
+  },
+  "stale": {
+    "no_message_is_stale": true,
+    "fresh_not_stale": true,
+    "after_2_01s_stale": true,
+    "at_exactly_2s": false,
+    "spec_node_125": {
+      "iface": "/dev/ttyACM0",
+      "bitrate": 1000000,
+      "node": 125,
+      "baudrate": null
+    },
+    "processor_public_methods": [
+      "cal",
+      "cfg",
+      "declination_deg",
+      "finish_minmax_and_save",
+      "handle_event",
+      "iface",
+      "ignored_nodes",
+      "is_stale",
+      "last_msg_mono",
+      "last_node_id",
+      "n_accepted",
+      "n_ignored",
+      "node_filter",
+      "offsets",
+      "seen_nodes",
+      "set_offsets",
+      "start_minmax",
+      "stop_minmax"
+    ],
+    "import_dronecan_in_venv": "available"
+  },
+  "estimator_api": [
+    "update"
+  ],
+  "quality_theory_A": {
+    "field_dev": 0.13097999999999999,
+    "q_field": 0.5673828914903369,
+    "uncalibrated_quality_factor": 0.5,
+    "no_accel_quality_factor": 0.7,
+    "q_product": 0.1985840120216179,
+    "quality_min": 0.3
+  },
+  "quality_cases": [
+    {
+      "label": "A_hardiron_only_Pune_defaultCore",
+      "quality": 0.1985840120216179,
+      "heading_deg": 9.86,
+      "field_uT": 43.451,
+      "calibrated_flag": false,
+      "warnings": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "field_ref_uT": 50.0,
+      "dip_deg": 27.16,
+      "above_quality_min": false,
+      "quality_min": 0.3
+    },
+    {
+      "label": "B_hardiron_only_Pune_coreExpectsWMM",
+      "quality": 0.35,
+      "heading_deg": 9.86,
+      "field_uT": 43.451,
+      "calibrated_flag": false,
+      "warnings": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "field_ref_uT": 43.451,
+      "dip_deg": 27.16,
+      "above_quality_min": true,
+      "quality_min": 0.3
+    },
+    {
+      "label": "C_headingcore_cal_with_field_uT_no_accel",
+      "quality": 0.7,
+      "heading_deg": 9.86,
+      "field_uT": 43.451,
+      "calibrated_flag": true,
+      "warnings": [
+        "NO_ACCEL"
+      ],
+      "field_ref_uT": 43.451,
+      "dip_deg": 27.16,
+      "above_quality_min": true,
+      "quality_min": 0.3
+    },
+    {
+      "label": "D_headingcore_cal_no_field_uT_refs50",
+      "quality": 0.3971680240432358,
+      "heading_deg": 9.86,
+      "field_uT": 43.451,
+      "calibrated_flag": true,
+      "warnings": [
+        "NO_ACCEL"
+      ],
+      "field_ref_uT": 50.0,
+      "dip_deg": 27.16,
+      "above_quality_min": true,
+      "quality_min": 0.3
+    },
+    {
+      "label": "E_window_lo_hardiron_only",
+      "quality": 0.06824487132840089,
+      "heading_deg": 9.86,
+      "field_uT": 34.7608,
+      "calibrated_flag": false,
+      "warnings": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL",
+        "FIELD_MAGNITUDE_OUT_OF_RANGE"
+      ],
+      "field_ref_uT": 50.0,
+      "dip_deg": 27.16,
+      "above_quality_min": false,
+      "quality_min": 0.3
+    },
+    {
+      "label": "E_window_hi_hardiron_only",
+      "quality": 0.32362266738501766,
+      "heading_deg": 9.86,
+      "field_uT": 52.1412,
+      "calibrated_flag": false,
+      "warnings": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "field_ref_uT": 50.0,
+      "dip_deg": 27.16,
+      "above_quality_min": true,
+      "quality_min": 0.3
+    },
+    {
+      "label": "E_50uT_hardiron_only",
+      "quality": 0.35,
+      "heading_deg": 9.86,
+      "field_uT": 49.99999999999999,
+      "calibrated_flag": false,
+      "warnings": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "field_ref_uT": 50.0,
+      "dip_deg": 27.160000000000004,
+      "above_quality_min": true,
+      "quality_min": 0.3
+    },
+    {
+      "label": "G_Dhayari_43.415_hardiron_only",
+      "quality": 0.19764140395418328,
+      "heading_deg": 9.86,
+      "field_uT": 43.415,
+      "calibrated_flag": false,
+      "warnings": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "field_ref_uT": 50.0,
+      "dip_deg": 27.16,
+      "above_quality_min": false,
+      "quality_min": 0.3
+    }
+  ],
+  "hub_snapshot_keys": [
+    "server_time_ms",
+    "source_spec",
+    "source_status",
+    "verified_devices",
+    "latest_sample_source",
+    "last_sample_age_s",
+    "stale_after_s",
+    "rate_hz",
+    "sensor_status",
+    "sensor_status_reason",
+    "core",
+    "calibration",
+    "wizard",
+    "recording",
+    "reference_deg",
+    "target_deg",
+    "target_error_deg",
+    "target_instruction",
+    "target_band",
+    "target_lock_available",
+    "target_config",
+    "paused",
+    "dropout_remaining_s",
+    "counts",
+    "last_error",
+    "gps"
+  ],
+  "hub_rows": [
+    {
+      "target_instruction": "unknown"
+    }
+  ],
+  "build_sample_source": "hardware",
+  "build_sample_meta": {
+    "level_only": true,
+    "heading_mode": "LEVEL-ONLY",
+    "field_norm_uT": null,
+    "field_norm_ok": true,
+    "stale": false,
+    "dronecan": {
+      "node_id": 125,
+      "message": "MagneticFieldStrength",
+      "sensor_id": null,
+      "iface": "can0"
+    }
+  },
+  "build_sample_has_accel": false
+}

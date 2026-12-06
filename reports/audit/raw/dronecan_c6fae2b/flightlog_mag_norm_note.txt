@@ -1,0 +1,8 @@
+NOTE: These are ArduPilot dataflash MAG logs in /workspace/flightlog, NOT a CAN-L4-3100 DroneCAN USB-CAN idle log.
+The PM-described user log with idle norm 433 mG was not found in the repo or /workspace.
+Quoted only so a nearby ~433 mG figure is not mistaken for that missing log.
+
+log1_mag0_vs_current.csv: all n=1000 min=419.037 med=433.403 mean=442.396 max=586.565; curr<0.2A n=825 min=419.037 med=433.186 mean=432.787 max=441.690
+log1_mag1_vs_current.csv: all n=986 min=152.634 med=452.174 mean=456.743 max=840.919; curr<0.2A n=818 min=152.634 med=454.473 mean=462.937 max=840.919
+log2_walk_mag0_vs_current.csv: all n=2515 min=423.799 med=430.703 mean=434.024 max=567.907; curr<0.2A n=2475 min=423.799 med=430.668 mean=433.055 max=563.526
+DroneCAN ±20% window around 434.51 mG is [347.61, 521.41] mG. These MAG norms fall inside that window, but that does not verify the missing DroneCAN log.
