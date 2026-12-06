@@ -1,7 +1,7 @@
 # app/ — Heading-monitor web UI (T5)
 
 Owner: UI & Software Developer. Local browser dashboard for the virtual RM3100 + Matek FC heading monitor.
-Python standard library only (no new dependencies), vanilla JS + SVG/canvas, no CDN and no build step.
+Python standard library only for the core app (no required new dependencies). The optional `dronecan` (PyDroneCAN) package is needed only for `--source dronecan:...`. Vanilla JS + SVG/canvas, no CDN and no build step.
 
 ## Run
 
@@ -11,9 +11,12 @@ python -m app --source sim                     # T3 simulator (default scenario)
 python -m app --source sim:tilted_spin         # any scenario listed by `python -m sim --list-scenarios`
 python -m app --source replay:path/to/log.jsonl [--speed 2] [--loop]
 python -m app --source serial:/dev/ttyACM0 [--baud 115200]   # via firmware_bridge (T4)
+python -m app --source dronecan:/dev/ttyACM0[,bitrate=1000000][,node=125]  # USB-CAN, no FC
 python -m app --source ingest                  # accept Samples POSTed to /api/sample
 # open http://localhost:8080
 ```
+
+DroneCAN options: `--dronecan-config config/dronecan_mag.json`, `--dronecan-calibrate-s 30` (rotate-360 min/max, then exit), `--declination` (overrides the config; east-positive). Without `--declination`, a dronecan source uses the config value (Pune WMM-2025 default −0.14°).
 
 Other options: `--port 8080` (`--port 0` = OS-assigned ephemeral port, printed in the start-up log), `--host 127.0.0.1 --rate 20 --seed N --sim-duration S --declination DEG --stale 2 --calibration file.json --verified-devices FILE -v`.
 `--verified-devices` (default `config/verified_devices.json`, owned by Firmware, ships empty) is the D8 allowlist; the app
@@ -35,7 +38,8 @@ python -m pytest app/tests -q
  sim[:scenario]  -> `python -m sim ... --realtime`  ┐
  replay:<file>   -> JSONL file reader (paced by t)  ├─> Sample ─> hub.emit ─> validate ─> core_adapter ─> record ─┐
  serial:<port>   -> `python -m firmware_bridge ...` │         (contracts/       (required    (heading_core       │
- ingest          -> POST /api/sample               ┘          sample.schema)    fields)      HeadingEstimator)  │
+ dronecan:<iface>-> PyDroneCAN on SLCAN/SocketCAN   │          sample.schema)    fields)      HeadingEstimator)  │
+ ingest          -> POST /api/sample               ┘                                                            │
                                                                                                                  v
                               history ring (6000) · calibration wizard · recorder (CSV/JSONL) · reference heading
                                                                                                                  │
@@ -46,7 +50,9 @@ python -m pytest app/tests -q
 | File | Purpose |
 |---|---|
 | `__main__.py` | CLI (`python -m app`) |
-| `sources.py` | sim / replay / serial / ingest sources; Sample validation |
+| `sources.py` | sim / replay / serial / dronecan / ingest sources; Sample validation |
+| `dronecan_mag.py` | units, hard-iron, level heading, field-norm, min/max cal (no `dronecan` import) |
+| `dronecan_source.py` | live PyDroneCAN listener; optional `dronecan` package |
 | `core_adapter.py` | the only place heading_core is called (`Calibration.fit/from_dict/to_dict`, `HeadingEstimator.update`) |
 | `_stubs.py` | **LOCAL STUBS**, used only while a team module is missing or raises `NotImplementedError` |
 | `hub.py` | state, history, accuracy/noise estimate, sensor status, calibration wizard, recorder, CSV |
@@ -374,6 +380,105 @@ The headless-Chrome DOM tests are deterministic:
   sample. It then reads the DOM once and asserts. The retry/wait covers readiness only, never the assertions.
 * A third DOM test checks that stale data renders Unknown and NO DATA (`--stale 1`).
 
+
+## DroneCAN magnetometer source (`--source dronecan:<iface>`)
+
+Read a MATEKSYS CAN-L4-3100 (or any node publishing
+`uavcan.equipment.ahrs.MagneticFieldStrength` / `MagneticFieldStrength2`)
+directly through a USB-CAN adapter. There is no flight controller in this
+path. **This path has not been run against real hardware.** Every test uses
+mocked DroneCAN messages (or, when the library is installed, in-memory DSDL
+objects). A live link is **not** proof of verified hardware: the D8 badge
+stays `UNVERIFIED SOURCE` unless the existing serial-allowlist rules apply
+(they do not apply here, and this source does not add a new verified path).
+
+The field is labelled **LEVEL-ONLY** (no tilt compensation). Heading is
+`atan2(-By, Bx)` in the ArduPilot / DroneCAN body frame (X forward, Y right,
+Z down). Units come from the DSDL: `magnetic_field_ga` is in **gauss**;
+the app stores microtesla (`1 G = 100 µT`).
+
+### Install the optional library
+
+```bash
+pip install dronecan          # PyDroneCAN; 1.0.27 used while developing this
+# pyserial is pulled in for SLCAN
+```
+
+If the package is missing, `python -m app --source dronecan:...` exits with a
+clear error (`pip install dronecan`). sim / replay / serial / ingest are
+unaffected.
+
+### Linux (SocketCAN or SLCAN)
+
+SocketCAN (typical after `slcand` or a native can0 interface), 1 Mbps, which
+is the bitrate reported for the user's MatekL431-GPS v1.7 node:
+
+```bash
+# Example: CANable / slcan adapter appears as /dev/ttyACM0
+sudo slcand -o -c -s8 /dev/ttyACM0 can0    # s8 = 1 Mbps
+sudo ip link set can0 up type can bitrate 1000000
+python -m app --source dronecan:can0,bitrate=1000000
+# optional: only accept the published node id (user log: 125)
+python -m app --source dronecan:can0,bitrate=1000000,node=125
+# open http://127.0.0.1:8080
+```
+
+Alternatively, pass the SLCAN serial device straight to PyDroneCAN (it
+selects the SLCAN backend from the name):
+
+```bash
+python -m app --source dronecan:/dev/ttyACM0,bitrate=1000000[,node=125]
+```
+
+### Windows (SLCAN, COMx)
+
+1. Install the USB-CAN adapter driver (Vimdrones, CANable / slcan, etc.) so
+   the device appears as a COM port (e.g. COM5 in Device Manager).
+2. `pip install dronecan` (and Python 3).
+3. Run:
+
+```bat
+python -m app --source dronecan:COM5,bitrate=1000000
+python -m app --source dronecan:COM5,bitrate=1000000,node=125
+rem then open http://127.0.0.1:8080
+```
+
+Some SLCAN adapters also need a USB-serial baud; pass `baudrate=115200` (or
+whatever the adapter manual says) as a third option. That is the serial link
+rate, not the CAN bitrate.
+
+### Calibration, declination, field-norm
+
+Hard-iron offsets live in `config/dronecan_mag.json` (`hard_iron_uT`). A
+simple on-laptop **rotate-360** calibration estimates them as `(min+max)/2`
+per axis:
+
+* UI: when the transport is `dronecan`, the Calibration panel shows
+  "Start rotate-360" / "Save offsets". Keep the sensor **level** and turn
+  it once through a full yaw in a quiet area, then save.
+* CLI (no UI):
+  `python -m app --source dronecan:can0 --dronecan-calibrate-s 30`
+
+`--declination` is east-positive and overrides the config. With a dronecan
+source and no flag, the app uses the config value. The shipped default is
+**−0.14°** (0.14° west) at Pune.
+
+Field-norm sanity uses a WMM-2025 total-field estimate for Pune, India
+(18.5204°N, 73.8567°E, height 0 m WGS84, 2026-12-06), evaluated with
+`pygeomag` 1.1.0 (model WMM-2025, coefficients released 2024-11-13, valid
+2025.0–2030.0): **F = 43451 nT = 43.451 µT** (about 434.51 mG). Declination
+D = −0.14°, inclination I = 27.16°. Citation: Chulliat et al., 2025, The
+US/UK World Magnetic Model for 2025-2030, NOAA NCEI / BGS,
+doi:10.25923/prbc-s316. This is a **core-field model**, not a local survey.
+The allowed band is `expected_field_uT ± field_tolerance_frac` (default
+20%). Both the value and the tolerance are in the config file. Out of
+range, the UI flags `FIELD_NORM_OUT_OF_RANGE` and may show DEGRADED. Stale
+data (no message for `stale_after_s`, default 2 s) follows the same
+Unknown/STALE path as the other sources.
+
+Go-to-direction mode works with this source the same as with sim / replay /
+serial.
+
 ## LIMITATIONS
 0. **Heading only (PM decision 2026-11-27).** Position, coordinates, map, speed, course-over-ground and distance
    features were removed. Only a read-only GPS availability indicator remains. It is wired to the optional
@@ -432,3 +537,12 @@ The headless-Chrome DOM tests are deterministic:
     distance in metres, a ground track, or a waypoint: those would need GPS later, which this heading-only app
     does not use. It does not send any command to a vehicle. Colour-band and quality thresholds are configurable
     defaults, not a certified navigation tolerance. Nothing here is hardware-verified.
+14. **DroneCAN source is level-only, not tilt-compensated, and not hardware-tested.** Heading is
+    `atan2(-By, Bx)` assuming the sensor is level (roll = pitch = 0) in the FRD body frame. There is
+    no tilt compensation; the UI labels the data LEVEL-ONLY. Nothing in this path has been run against
+    a real CAN-L4-3100, a real USB-CAN adapter, or a real CAN bus — tests use mocked frames / in-memory
+    DSDL objects only. The expected field-norm (43.451 µT at Pune) is a WMM-2025 core-field model
+    estimate, not a local survey, and local iron or a different location will move the true total field.
+    A live DroneCAN link is not treated as verified hardware (D8 unchanged). Go-to-direction stays available, but heading_core quality on an uncalibrated LEVEL-ONLY stream (NO_ACCEL) is often below the default 0.3 gate, so the instruction may read "direction unreliable" until a heading_core calibration is applied or `quality_min` in config/target_heading.json is lowered. The rotate-360 min/max
+    calibration is a hard-iron estimate only (no soft-iron). If a heading_core calibration is also
+    applied, offsets can be double-counted.

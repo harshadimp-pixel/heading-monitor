@@ -42,6 +42,7 @@
           <div class="label" id="headingLabel">Measured heading (filtered estimate, magnetic)</div>
           <div class="value" id="headingValue">Unknown</div>
           <div class="hint" id="headingHint"></div>
+          <div class="level-only-tag" id="levelOnlyTag" hidden>LEVEL-ONLY (no tilt compensation)</div>
         </div>
         <div class="metric">
           <div class="label">Unfiltered heading (heading_raw_deg: instantaneous, before smoothing)</div>
@@ -216,6 +217,21 @@
       <label class="btn ghost">Upload JSON<input id="calUpload" type="file" accept=".json,application/json" hidden></label>
     </div>
     <div id="calMsg" class="hint"></div>
+    <div id="dronecanCal" class="dronecan-cal" hidden>
+      <h3>DroneCAN rotate-360 hard-iron (min/max)</h3>
+      <p class="note small">Laptop-side, level-only: rotate the sensor once through a full yaw turn
+        in a quiet area. Offsets are <code>(min+max)/2</code> per axis and are written to
+        <code>config/dronecan_mag.json</code>. This is not tilt-compensated and has
+        <strong>not been hardware-tested</strong>.</p>
+      <div class="btn-row">
+        <button id="dcCalStart">Start rotate-360</button>
+        <button id="dcCalStop" class="ghost">Stop</button>
+        <button id="dcCalSave">Save offsets</button>
+      </div>
+      <div class="kv"><span>Samples collected</span><b id="dcCalN">0</b></div>
+      <pre id="dcCalResult" class="calresult">Not started.</pre>
+      <div id="dcCalMsg" class="hint"></div>
+    </div>
   </section>
 
   <!-- RECORDING -->

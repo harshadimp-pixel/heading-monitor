@@ -1,4 +1,4 @@
-"""python -m app --source sim[:scenario] | replay:<file> | serial:<port> | ingest"""
+"""python -m app --source sim[:scenario] | replay:<file> | serial:<port> | dronecan:<iface> | ingest"""
 from __future__ import annotations
 
 import argparse
@@ -15,7 +15,8 @@ from .target_heading import DEFAULT_CONFIG_PATH, load_config as load_target_conf
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m app", description="Virtual heading monitor web UI (T5)")
     ap.add_argument("--source", default="sim",
-                    help="sim[:scenario] | replay:<file.jsonl> | serial:<port> | ingest (default: sim)")
+                    help="sim[:scenario] | replay:<file.jsonl> | serial:<port> | "
+                         "dronecan:<iface>[,bitrate=1000000][,node=125] | ingest (default: sim)")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8080, help="TCP port (default 8080; 0 = OS-assigned ephemeral port)")
     ap.add_argument("--rate", type=float, default=20.0, help="sim sample rate in Hz (default 20)")
@@ -26,8 +27,16 @@ def main(argv=None):
     ap.add_argument("--baud", type=int, default=115200, help="serial baud for firmware_bridge")
     ap.add_argument("--speed", type=float, default=1.0, help="replay speed factor")
     ap.add_argument("--loop", action="store_true", help="loop replay file")
-    ap.add_argument("--declination", type=float, default=0.0,
-                    help="magnetic declination in deg (east +). 0 = headings are MAGNETIC")
+    ap.add_argument("--declination", type=float, default=None,
+                    help="magnetic declination in deg (east +). Omit for 0 (magnetic headings), "
+                         "or, with a dronecan source, the value in --dronecan-config "
+                         "(Pune WMM-2025 default -0.14).")
+    ap.add_argument("--dronecan-config", default=None,
+                    help="JSON file with DroneCAN hard-iron offsets, declination and field-norm "
+                         "range (default: config/dronecan_mag.json)")
+    ap.add_argument("--dronecan-calibrate-s", type=float, default=None,
+                    help="with --source dronecan:... : collect min/max for this many seconds, "
+                         "save hard-iron offsets to the config file, and exit (no UI)")
     ap.add_argument("--stale", type=float, default=2.0,
                     help="seconds without samples before values show Unknown/STALE (default 2)")
     ap.add_argument("--calibration", default=None, help="calibration JSON file to load at start")
@@ -53,11 +62,21 @@ def main(argv=None):
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
+    from .dronecan_mag import DEFAULT_CONFIG_PATH as DRONECAN_CFG, DroneCANUnavailable, load_config as load_dc_cfg
+    if a.dronecan_config is None:
+        a.dronecan_config = DRONECAN_CFG
+    decl = a.declination
+    if decl is None:
+        if a.source.startswith("dronecan:"):
+            decl = float(load_dc_cfg(a.dronecan_config).get("declination_deg") or 0.0)
+        else:
+            decl = 0.0
+
     target_cfg = load_target_config(a.target_config, overrides={
         "green_deg": a.target_green, "yellow_deg": a.target_yellow,
         "hysteresis_deg": a.target_hysteresis, "quality_min": a.target_quality_min,
     })
-    hub = Hub(a.source, declination_deg=a.declination, stale_after_s=a.stale,
+    hub = Hub(a.source, declination_deg=decl, stale_after_s=a.stale,
               verified_devices_path=a.verified_devices, target_config=target_cfg)
     if a.calibration:
         import json
@@ -66,9 +85,20 @@ def main(argv=None):
     try:
         src = make_source(a.source, hub.source_emit, hub.on_source_status, rate=a.rate, seed=a.seed,
                           baud=a.baud, speed=a.speed, loop=a.loop,
-                          sim_duration=a.sim_duration, verified_devices=a.verified_devices)
-    except ValueError as e:
+                          sim_duration=a.sim_duration, verified_devices=a.verified_devices,
+                          dronecan_config=a.dronecan_config)
+    except (ValueError, DroneCANUnavailable) as e:
         ap.error(str(e))
+    hub.active_source = src
+
+    if a.dronecan_calibrate_s is not None:
+        if not a.source.startswith("dronecan:"):
+            ap.error("--dronecan-calibrate-s requires --source dronecan:<iface>...")
+        if a.dronecan_calibrate_s <= 0:
+            ap.error("--dronecan-calibrate-s must be a positive number of seconds")
+        _run_dronecan_calibrate(src, a.dronecan_calibrate_s)
+        return
+
     httpd = serve(hub, a.host, a.port)
     src.start()
     port = httpd.server_address[1]  # actual port (OS-assigned when --port 0)
@@ -83,6 +113,26 @@ def main(argv=None):
         httpd.server_close()
         if hub.recorder:
             hub.stop_recording()
+
+def _run_dronecan_calibrate(src, seconds: float) -> None:
+    """Collect min/max for `seconds`, write hard-iron offsets, then stop. No UI."""
+    import sys
+    import time
+    log = logging.getLogger("app")
+    src.start_minmax_cal()
+    src.start()
+    log.info("Rotate-360 calibration: turn the (level) sensor through a full yaw for %.1f s", seconds)
+    try:
+        time.sleep(seconds)
+        snap = src.save_minmax_cal()
+    except Exception as e:
+        src.stop()
+        logging.getLogger("app").error("calibration failed: %s", e)
+        sys.exit(2)
+    src.stop()
+    offs = snap.get("offsets_uT")
+    print(f"saved hard-iron offsets (uT) to {snap.get('saved')}: {offs}  (n={snap.get('n')})")
+
 
 
 if __name__ == "__main__":

@@ -31,7 +31,7 @@ CALIBRATIONS_DIR = os.path.join(APP_DIR, "calibrations")
 STALE_AFTER_S = 2.0
 HISTORY_LEN = 6000
 DEGRADING_WARNINGS = {"FIELD_MAGNITUDE_OUT_OF_RANGE", "TILT_TOO_LARGE", "DIP_ANGLE_ANOMALY",
-                      "HIGH_NOISE"}
+                      "HIGH_NOISE", "FIELD_NORM_OUT_OF_RANGE"}
 GPS_NOTE = ("GPS availability comes only from the optional sample.gps object (fix, satellites, HDOP). "
             "Absent or unknown fix is shown as Unknown. No coordinates are used, and nothing is inferred from heading.")
 
@@ -100,6 +100,7 @@ class Hub:
                        "gps_invalid": 0}
         self.last_error = None
         self.source_status = {"transport": source_spec.split(":")[0], "state": "starting"}
+        self.active_source = None  # set by __main__ after make_source
         self.reference_deg = None
         self.target_deg = None          # Go-to-direction target; independent of reference_deg
         self._target_hold = GuideHold()
@@ -192,6 +193,11 @@ class Hub:
         r["device_board"], r["device_variant"], r["device_uid"] = dev.get("board"), dev.get("variant"), dev.get("uid")
         r["device_target"] = dev.get("target")
         r["live_hardware"] = s["source"] == "hardware" and r["transport"] == "serial" and r["device_verified"]
+        # LEVEL-ONLY is a sample label (DroneCAN magnetometer has no tilt). Copied from meta, never inferred from transport.
+        r["level_only"] = bool(meta.get("level_only") or meta.get("heading_mode") == "LEVEL-ONLY")
+        r["heading_mode"] = "LEVEL-ONLY" if r["level_only"] else (meta.get("heading_mode") if isinstance(meta.get("heading_mode"), str) else None)
+        r["field_norm_ok"] = meta.get("field_norm_ok")
+        r["field_norm_uT"] = meta.get("field_norm_uT")
         gps, gps_err = parse_gps(s.get("gps"))
         if gps_err:
             r["gps_error"] = gps_err
@@ -204,6 +210,11 @@ class Hub:
             for k in ("heading_deg", "heading_raw_deg", "roll_deg", "pitch_deg", "field_uT",
                       "calibrated", "quality", "warnings"):
                 r[k] = est.get(k)
+            if r.get("field_norm_ok") is False:
+                warns = list(r.get("warnings") or [])
+                if "FIELD_NORM_OUT_OF_RANGE" not in warns:
+                    warns.append("FIELD_NORM_OUT_OF_RANGE")
+                r["warnings"] = warns
             if est.get("source") not in (None, s["source"]):
                 r["error"] = f"estimate source {est.get('source')!r} != sample source {s['source']!r}"
             h = r.get("heading_deg")

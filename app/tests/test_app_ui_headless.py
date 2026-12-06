@@ -244,3 +244,25 @@ def test_go_to_direction_mode_renders_instruction_and_keeps_simulated_badge():
             cleared = page.texts(["targetInstruction", "sourceBadge"])
             assert cleared["targetInstruction"] == "unknown" and cleared["sourceBadge"] == "SIMULATED"
 
+
+def test_level_only_tag_and_unverified_badge_for_hardware_sample():
+    """LEVEL-ONLY comes from sample meta; hardware off the serial path stays UNVERIFIED SOURCE (D8).
+
+    A live `--source dronecan:...` uses the same badge path (transport is not serial, so it
+    is never allowlisted). That transport is covered in test_app_dronecan_source.py without
+    opening an adapter.
+    """
+    with run_app("--source", "ingest", "--stale", "30") as (base, _port):
+        with HeadlessPage(base + "/") as page:
+            page.wait_for("window.__hmProbe && window.__hmProbe().connected")
+            s = sample(0.0, 10.0, source="hardware")
+            s.pop("accel_g", None)
+            s["meta"] = {"level_only": True, "heading_mode": "LEVEL-ONLY"}
+            post_json(base + "/api/sample", s)
+            page.wait_for(_rendered(get_json(base + "/api/history")["records"][-1]["seq"]))
+            page.wait_for("(() => { const e = document.getElementById('levelOnlyTag'); return e && e.hidden === false ? true : null; })()")
+            texts = page.texts(["sourceBadge", "levelOnlyTag"])
+            assert texts["sourceBadge"] == "UNVERIFIED SOURCE"
+            assert "LEVEL-ONLY" in texts["levelOnlyTag"]
+            assert "no tilt compensation" in texts["levelOnlyTag"]
+            assert page.eval("document.getElementById('levelOnlyTag').hidden") is False

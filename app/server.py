@@ -12,6 +12,7 @@ Routes (JSON unless noted):
   POST /api/target            {"deg": number|null} | {"lock": true}   (go-to-direction; 360 stored as 0)
   POST /api/control           {"paused": bool} | {"dropout_s": number}   (TEST controls)
   POST /api/calib/start|stop|fit|apply|clear|save|load ; GET /api/calib/list, /api/calib/current
+  POST /api/dronecan-cal/start|stop|save ; GET /api/dronecan-cal   (rotate-360 min/max, dronecan source only)
   POST /api/record/start {"format":"csv"|"jsonl"}, /api/record/stop ; GET /api/recordings
   GET  /recordings/<name>     download a recording
 """
@@ -148,6 +149,11 @@ def make_handler(hub: Hub, bc: Broadcaster):
                                        "fit_backend": hub.core.cal_backend}, indent=2).encode()
                     return self._send(200, body, "application/json",
                                       {"Content-Disposition": 'attachment; filename="calibration.json"'})
+                if p == "/api/dronecan-cal":
+                    src = getattr(hub, "active_source", None)
+                    if src is None or getattr(src, "kind", None) != "dronecan":
+                        return self._json({"ok": False, "error": "rotate-360 calibration is only available with --source dronecan:..."}, 409)
+                    return self._json({"ok": True, "calibration": src.minmax_status(), "offsets_uT": src.processor.offsets})
                 if p == "/api/recordings":
                     return self._json({"files": hub.list_recordings()})
                 if p.startswith("/recordings/"):
@@ -245,6 +251,16 @@ def make_handler(hub: Hub, bc: Broadcaster):
             if p == "/api/calib/load":
                 hub.load_calibration(name=b.get("name"), doc=b.get("doc"))
                 return self._json({"ok": True})
+            if p == "/api/dronecan-cal/start":
+                src = _dronecan_src(hub)
+                return self._json({"ok": True, "calibration": src.start_minmax_cal()})
+            if p == "/api/dronecan-cal/stop":
+                src = _dronecan_src(hub)
+                return self._json({"ok": True, "calibration": src.stop_minmax_cal()})
+            if p == "/api/dronecan-cal/save":
+                src = _dronecan_src(hub)
+                snap = src.save_minmax_cal()
+                return self._json({"ok": True, "calibration": snap, "file": snap.get("saved")})
             if p == "/api/record/start":
                 return self._json({"ok": True, "file": hub.start_recording(b.get("format", "csv"))})
             if p == "/api/record/stop":
@@ -316,6 +332,13 @@ def make_handler(hub: Hub, bc: Broadcaster):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+
+
+def _dronecan_src(hub):
+    src = getattr(hub, "active_source", None)
+    if src is None or getattr(src, "kind", None) != "dronecan":
+        raise ValueError("rotate-360 calibration is only available with --source dronecan:...")
+    return src
 
 
 def serve(hub: Hub, host="127.0.0.1", port=8080):

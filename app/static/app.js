@@ -277,9 +277,14 @@ function render() {
     hint.textContent = `STALE: last value ${fmtHeading(r.heading_deg)} at ${new Date(r.recv_ms).toLocaleTimeString()} (not current)`;
     hint.className = "hint stale";
   } else {
-    hint.textContent = fresh && r.calibrated === false ? "Not calibrated: heading uses the uncalibrated field (see Calibration wizard)" : "";
+    const bits = [];
+    if (fresh && r && r.calibrated === false) bits.push("Not calibrated: heading uses the uncalibrated field (see Calibration wizard)");
+    if (fresh && r && r.field_norm_ok === false) bits.push("Field magnitude is outside the expected range (direction may be unreliable)");
+    hint.textContent = bits.join(" · ");
     hint.className = "hint";
   }
+  const lo = $("levelOnlyTag");
+  if (lo) lo.hidden = !(r && (r.level_only || r.heading_mode === "LEVEL-ONLY"));
   setVal("rawHeadingValue", isNum(hr) ? `${fmtHeading(hr)} ${cardinal(hr)}` : UNKNOWN);
   const ref = st ? st.reference_deg : null;
   setVal("deviationValue", isNum(h) && isNum(ref) ? fmtSigned(angleDiff(h, ref)) : UNKNOWN);
@@ -417,6 +422,17 @@ function renderPanels() {
   $("pauseBtn").classList.toggle("active", st.paused);
   $("intakeState").textContent = st.paused ? "PAUSED (test)" : st.dropout_remaining_s > 0 ? `dropout ${st.dropout_remaining_s.toFixed(1)} s (test)` : "normal";
   $("lastError").textContent = st.last_error || "none";
+  const dcBox = $("dronecanCal");
+  if (dcBox) {
+    const isDc = !!(st.source_spec && String(st.source_spec).indexOf("dronecan:") === 0);
+    dcBox.hidden = !isDc;
+    if (isDc) {
+      const ss = st.source_status || {};
+      const cal = ss.cal || "";
+      // live sample counts are also refreshed when the user hits start/save (see refreshDcCal)
+      $("dcCalStart") && $("dcCalStart").classList.toggle("active", cal === "collecting");
+    }
+  }
 }
 
 // ---------------------------------------------------------------- actions
@@ -469,7 +485,30 @@ function wire() {
   $("recStop").onclick = () => post("/api/record/stop").then(refreshLists);
   $("pauseBtn").onclick = () => post("/api/control", { paused: !(S.status && S.status.paused) });
   $("dropoutBtn").onclick = () => post("/api/control", { dropout_s: 5 });
+  const dcMsg = (txt) => { const n = $("dcCalMsg"); if (n) n.textContent = txt || ""; };
+  const showDc = (j) => {
+    const c = (j && (j.calibration || j)) || {};
+    $("dcCalN").textContent = c.n != null ? String(c.n) : "0";
+    const offs = c.offsets_uT || (j && j.offsets_uT);
+    const lines = [
+      c.active ? "Collecting: keep the sensor level and rotate through a full yaw." : (c.n ? "Collection stopped." : "Not started."),
+      c.mins_uT ? ("min µT: [" + c.mins_uT.map((v) => v == null ? "?" : Number(v).toFixed(2)).join(", ") + "]") : "",
+      c.maxs_uT ? ("max µT: [" + c.maxs_uT.map((v) => v == null ? "?" : Number(v).toFixed(2)).join(", ") + "]") : "",
+      offs ? ("offsets (min+max)/2 µT: [" + offs.map((v) => Number(v).toFixed(3)).join(", ") + "]") : "",
+      j && j.file ? ("saved " + j.file) : "",
+    ].filter(Boolean);
+    $("dcCalResult").textContent = lines.join("\n") || "Not started.";
+  };
+  const refreshDcCal = () => {
+    const st = S.status;
+    if (!st || !st.source_spec || String(st.source_spec).indexOf("dronecan:") !== 0) return;
+    fetch("/api/dronecan-cal").then((x) => x.json()).then((j) => { if (j && j.ok) showDc(j); }).catch(() => {});
+  };
+  $("dcCalStart").onclick = () => post("/api/dronecan-cal/start").then((j) => { showDc(j); dcMsg("Collecting: rotate the (level) sensor through a full yaw, then Save offsets."); }).catch((e) => dcMsg(e.message));
+  $("dcCalStop").onclick = () => post("/api/dronecan-cal/stop").then((j) => { showDc(j); dcMsg("Stopped."); }).catch((e) => dcMsg(e.message));
+  $("dcCalSave").onclick = () => post("/api/dronecan-cal/save").then((j) => { showDc(j); dcMsg("Offsets saved to " + (j.file || "config/dronecan_mag.json")); }).catch((e) => dcMsg(e.message));
   setInterval(refreshLists, 5000); refreshLists();
+  setInterval(refreshDcCal, 1000);
 }
 
 buildCompass(); buildTargetArrow(); wire(); connect(); requestAnimationFrame(render);

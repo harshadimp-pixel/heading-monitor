@@ -1,0 +1,17 @@
+{
+  "hard_iron_uT": [0.0, 0.0, 0.0],
+  "declination_deg": -0.14,
+  "expected_field_uT": 43.451,
+  "expected_field_nT": 43451,
+  "expected_field_source": "WMM-2025 via pygeomag 1.1.0 at Pune 18.5204N, 73.8567E, height 0 m WGS84, 2026-12-06 (decimal year 2026.9288). F=43451 nT (43.451 uT), D=-0.14 deg (east-positive), I=27.16 deg. Model released 2024-11-13, valid 2025.0-2030.0. Chulliat et al. 2025, NOAA NCEI / BGS, doi:10.25923/prbc-s316. Core-field model estimate, not a local survey.",
+  "field_tolerance_frac": 0.20,
+  "stale_after_s": 2.0,
+  "location": {
+    "name": "Pune, India",
+    "lat_deg": 18.5204,
+    "lon_deg": 73.8567,
+    "alt_m": 0.0,
+    "date": "2026-12-06",
+    "model": "WMM-2025"
+  }
+}

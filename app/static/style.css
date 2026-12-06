@@ -95,3 +95,8 @@ footer{color:var(--muted);font-size:12px;padding:6px 20px 20px}
 .instruction.yellow{color:#451a03;background:#fde68a;border-color:#fbbf24}
 .instruction.red{color:#7f1d1d;background:#fecaca;border-color:#f87171}
 .instruction.unknown,.instruction.unreliable{color:var(--muted);background:#1b2430;border-color:#334155;font-style:italic;font-weight:700;font-size:22px}
+
+.level-only-tag{display:inline-block;margin-top:6px;padding:2px 8px;font-size:11px;font-weight:700;letter-spacing:.03em;color:#7c2d12;background:#ffedd5;border:1px solid #fdba74;border-radius:4px}
+.level-only-tag[hidden]{display:none}
+.dronecan-cal{margin-top:16px;padding-top:12px;border-top:1px solid var(--border, #333)}
+.dronecan-cal h3{margin:0 0 8px;font-size:14px}

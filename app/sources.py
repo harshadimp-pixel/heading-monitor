@@ -5,6 +5,12 @@
   replay:<file>    -> reads a Sample JSONL file, paced by sample `t`.
   serial:<port>    -> `python -m firmware_bridge --port P --baud B` (T4). Never stubbed:
                       if the bridge is unavailable the app shows NO DATA / fault.
+  dronecan:<iface>[,bitrate=1000000][,node=125]
+                   -> laptop-side PyDroneCAN listener (optional `dronecan` package)
+                      on a USB-CAN adapter (SLCAN or SocketCAN). No flight controller.
+                      Library missing -> clear startup error; other sources unaffected.
+                      Samples are source "hardware", labelled LEVEL-ONLY; a live
+                      DroneCAN link is not proof of verified hardware (D8 unchanged).
   ingest           -> samples POSTed to /api/sample (for external tools / tests).
 
 The data-source badge is taken from each sample's own `source` field, never from here.
@@ -302,7 +308,8 @@ class IngestSource(Source):
 
 
 def make_source(spec: str, emit, on_status, rate=20.0, seed=None, baud=115200,
-                speed=1.0, loop=False, sim_duration=86400.0, verified_devices=None) -> Source:
+                speed=1.0, loop=False, sim_duration=86400.0, verified_devices=None,
+                dronecan_config=None) -> Source:
     kind, _, arg = spec.partition(":")
     if kind == "sim":
         scenario = arg or None
@@ -320,6 +327,12 @@ def make_source(spec: str, emit, on_status, rate=20.0, seed=None, baud=115200,
         if not arg:
             raise ValueError("serial needs a port: serial:<port>")
         return SerialSource(emit, on_status, arg, baud, verified_devices=verified_devices)
+    if kind == "dronecan":
+        from .dronecan_source import DroneCANSource
+        return DroneCANSource(emit, on_status, arg, config_path=dronecan_config)
     if kind == "ingest":
         return IngestSource(emit, on_status)
-    raise ValueError(f"unknown source {spec!r}; use sim[:scenario] | replay:<file> | serial:<port> | ingest")
+    raise ValueError(
+        f"unknown source {spec!r}; use sim[:scenario] | replay:<file> | serial:<port> "
+        f"| dronecan:<iface>[,bitrate=1000000][,node=125] | ingest"
+    )
