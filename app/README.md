@@ -70,14 +70,15 @@ python -m pytest app/tests -q
 | Panel | Contents |
 |---|---|
 | Header | **DATA SOURCE badge**, derived from the latest sample's `source` field (plus `meta.original_source`; see D6 below): SIMULATED (`sim`), REPLAY (recorded hardware) (`replay` + original_source `hardware`), REPLAY (recorded simulator), REPLAY, and **ALLOWLISTED DEVICE (identity not authenticated)** (formerly HARDWARE; label decision d5374a1) only for `hardware` samples from the app's own serial source whose device is verified (D8: bridge `meta.provenance == "verified"` AND the reported UID is in the app's allowlist), with the banner "Live serial device whose self-reported UID is on the local allowlist. The UID is not cryptographic proof; this is not hardware verification." Internally such samples stay `source: "hardware"`, `device_status: "verified"`. Every other `hardware` sample (serial unverified, ingest) shows UNVERIFIED SOURCE and is never presented as live. Over serial, the device's board, variant, target and UID are shown under the badge, each labelled "reported by device". NO DATA when nothing current exists. The transport (CLI `--source`) is shown in small text. An evidence banner follows the badge; for replayed data it says the data is recorded, not a live sensor stream. |
-| Heading | SVG compass rose: ticks every 10°, numbers every 30°, N/E/S/W. It has three distinct indicators: measured heading needle in cyan (heading_core `heading_deg`: filtered estimate, using the calibration when one is applied), unfiltered needle in grey (heading_core `heading_raw_deg`: instantaneous, before smoothing), and the reference marker as an amber dashed line with a rim triangle. Below it: the numeric measured and unfiltered heading with a 16-point cardinal; calibration state is shown in the status panel and \|B\| raw vs calibrated in the field panel; a reference heading input with slider, "use current", clear, or click on the rose; and the signed deviation (measured − reference) wrapped to (−180, 180]. |
+| Heading | SVG compass rose: ticks every 10°, numbers every 30°, N/E/S/W. Indicators: measured heading needle in cyan (heading_core `heading_deg`: filtered estimate, using the calibration when one is applied), unfiltered needle in grey (heading_core `heading_raw_deg`: instantaneous, before smoothing), the **reference** marker as an amber dashed line with a rim triangle (a comparison heading), and the **target** marker as a green chevron (go-to-direction). Below it: numeric measured and unfiltered heading with a 16-point cardinal; a reference heading input with slider, "use current", clear, or click on the rose; and the signed deviation (measured − reference) wrapped to (−180, 180]. Reference and target are independent. |
 | Sensor status & accuracy | Status: OK / DEGRADED / FAULT / STALE / NO DATA, with the reason. Also: last-sample age, rate, accepted/invalid counts, heading_core quality (0–1) with quality bar, short-term noise 1σ, calibration state and residual, error versus sim truth (simulated data only), and warnings. |
 | Roll / pitch | Artificial-horizon canvas plus numbers, taken from the HeadingEstimate. |
 | GPS availability (status only) | A read-only indicator driven only by the optional `sample.gps` object `{fix, num_sat, hdop}`. It shows Available (2d/3d fix), Unavailable (fix `none`) or **Unknown** (gps absent, fix `unknown`, invalid gps object, or stale data), plus Fix, Satellites and HDOP, each Unknown when not reported. There are no coordinates, map, speed, course or distance anywhere in the app. |
 | Magnetic field | Bx/By/Bz (µT, body frame), raw and calibrated \|B\|, and a time plot of the 3 axes plus \|B\|. `mag_raw` (RM3100 counts) is **optional**: it is shown when a sample carries it, otherwise it reads Unknown. The CAN-L4-3100 / DroneCAN stream never carries it. |
-| Heading history | Time plot of measured, unfiltered, reference and sim truth (30 s – 5 min), with gaps where data is missing. Below it, a table of the last 20 samples. |
+| Heading history | Time plot of measured, unfiltered, reference, target and sim truth (30 s – 5 min), with gaps where data is missing. Below it, a table of the last 20 samples (including target and target error). |
 | Calibration wizard | Start/stop collecting, live coverage (12 yaw bins, 8 axis-sign octants), **Fit** (heading_core `Calibration.fit`), review the parameters, Apply / Remove, Save JSON (`app/calibrations/`), Download, Load a saved file, Upload JSON. A bad file keeps the previous calibration. |
-| Recording & export | **Export history CSV** (in-memory ring) · Record CSV or JSONL to `app/recordings/` with download links (unique names `rec-<date>-<time>-<ms>-p<pid>-<n>.csv|jsonl`, never overwritten). JSONL recordings are the original contract Samples, so they can be replayed with `--source replay:`. |
+| Recording & export | **Export history CSV** (in-memory ring) · Record CSV or JSONL to `app/recordings/` with download links (unique names `rec-<date>-<time>-<ms>-p<pid>-<n>.csv|jsonl`, never overwritten). JSONL recordings are the original contract Samples, so they can be replayed with `--source replay:`. Target bearing and target error are appended as CSV columns `target_deg` and `target_error_deg` (empty when unknown) and, in JSONL, under `meta.target_deg` / `meta.target_error_deg` so the line stays replayable. |
+| Go to direction | Display-only guidance: type a target bearing (0–360, 360 stored as 0) or **Lock this direction** (uses the current filtered heading; disabled when none is available). A large heading arrow shows the current direction; the target is marked on the compass in green, distinct from the amber reference mark. Signed error = wrap(heading − target) in (−180, 180]; “+8° → go LEFT” / “−5° → go RIGHT”; 0 is “on target”. Colour bands (from `config/target_heading.json`, overridable by CLI): green ≤5°, yellow ≤15°, red beyond, with hysteresis. Poor heading_core quality (below `quality_min`, default 0.3) shows “direction unreliable”; missing/stale heading shows “unknown”. Works with sim, replay and serial; the D8 badge is unchanged (sim still shows SIMULATED). No vehicle control and no geographic waypoint navigation. |
 | Test controls (app-side) | Pause intake / inject a 5 s dropout. These drop samples inside the app to exercise Unknown/stale handling, and are labelled as such. |
 
 ### Heading only
@@ -176,8 +177,55 @@ reported `device_board/variant/uid` (CSV `*_reported`).
 
 CSV columns: `recv_time_iso, t, source, heading_deg, heading_raw_deg, reference_deg, deviation_deg, roll_deg,
 pitch_deg, bx_uT, by_uT, bz_uT, field_raw_uT, field_cal_uT, calibrated, quality, noise_1sigma_deg, warnings,
-sensor_status, estimator_backend, truth_heading_deg_sim_only, gps_status, gps_fix, gps_num_sat, gps_hdop, mag_raw_x, mag_raw_y, mag_raw_z, original_source, transport, device_status, device_verified, device_board_reported, device_variant_reported, device_uid_reported`
-(the `mag_raw_*` cells are empty when the sample has no raw counts).
+sensor_status, estimator_backend, truth_heading_deg_sim_only, gps_status, gps_fix, gps_num_sat, gps_hdop, mag_raw_x, mag_raw_y, mag_raw_z, original_source, transport, device_status, device_verified, device_board_reported, device_variant_reported, device_uid_reported, target_deg, target_error_deg`
+(the `mag_raw_*` cells are empty when the sample has no raw counts; `target_deg` / `target_error_deg` are empty when no target is set or the heading is unknown).
+
+## Go to direction (target heading)
+
+Display-only “go to this magnetic heading” guidance (owner request, 2026-12-06). It does **not** steer a vehicle
+and is **not** a geographic waypoint (no cross-track metres; those would need GPS later).
+
+* **Set a target** by typing 0–360° (360 is stored as 0; values outside that range are rejected) or by pressing
+  **Lock this direction**, which copies the current filtered heading. The lock button is disabled when no current
+  heading is available. Clear removes the target.
+* **Reference vs target.** The existing reference heading is still a comparison mark (amber dashed needle, click the
+  rose to set it). The target is a separate green chevron used only for this guidance mode. They can be set
+  independently.
+* **Error and instruction.** Signed error = wrap(heading − target) in (−180, 180], with the ±180 boundary stored as
+  +180. Positive error means the current heading is clockwise of the target: go LEFT (counter-clockwise). Negative
+  means go RIGHT. A short deadband plus hysteresis (defaults in `config/target_heading.json`) keep the colour band
+  and the LEFT/RIGHT / “on target” text from flickering. When heading_core quality is below `quality_min` (default
+  0.3) the instruction is “direction unreliable” instead. Unknown or stale heading → “unknown”.
+* **Config.** Thresholds live in `config/target_heading.json` (the repo `config/` directory, same place as
+  `verified_devices.json`): `green_deg`, `yellow_deg`, `hysteresis_deg`, `quality_min`, `on_target_deg`. CLI
+  overrides: `--target-config`, `--target-green`, `--target-yellow`, `--target-hysteresis`, `--target-quality-min`.
+* **Every source.** sim (including its scenario / slider), replay and serial/MSP all work. The D8 evidence badge is
+  unchanged; a sim run still shows SIMULATED.
+* **Recording.** CSV adds `target_deg` and `target_error_deg` at the end of the row (empty = unknown). JSONL stores
+  those two values under `meta` so the file is still a replayable contract Sample.
+
+How to run it on a laptop (Python 3.10+; 3.13 used in development). From a clone of this repository, on this
+feature branch:
+
+```
+git clone <this-repo>
+cd heading-monitor
+git checkout feat-target-heading
+python3 -m pytest app/tests -q          # optional: confirm the suite
+# pyserial is optional; only needed for --source serial: and the pty FakeFC tests
+python3 -m app --source sim:tilted_spin
+```
+
+Then open http://127.0.0.1:8080 in a browser. In the **Go to direction** panel, type a bearing or press
+**Lock this direction**. Other sources: `python3 -m app --source replay:path/to/log.jsonl` or
+`python3 -m app --source serial:/dev/ttyUSB0` (requires firmware_bridge and pyserial). Use `--port 0` for an
+OS-assigned port. `--help` lists the target-threshold flags.
+
+Tests on this branch (2026-12-06, 14:38–14:46 IST, Asia/Calcutta): d14-qa2 baseline `app/tests` was 92 passed,
+3 skipped ×2 (system python) and 95 passed ×2 (pyserial venv). After the feature: 138 passed, 3 skipped ×2
+and 141 passed ×2 respectively (46 new tests: wrap/sign/bands/hysteresis/lock/recording + one headless UI
+test). No regressions against that baseline.
+
 
 ## Tests (run 2026-11-27, real results)
 `python -m pytest app/tests -q` gives **52 passed**, about 24 s per run, after the D6 fix (2026-11-27, about 01:01–01:09 IST):
@@ -379,3 +427,8 @@ The headless-Chrome DOM tests are deterministic:
     (no user-space handler runs). On Linux the Chrome process is killed via `prctl(PR_SET_PDEATHSIG, SIGKILL)`; a
     leftover `/tmp/hm-*` or `/tmp/hm-r-*` dir may remain. `prctl` is Linux-only; on other platforms a SIGKILLed
     parent can also leave the Chrome group. The product app is unaffected.
+13. **Go-to-direction is degrees only, display only, and not hardware-verified.** The mode shows a magnetic
+    (or declination-corrected) heading error and a LEFT/RIGHT instruction. It does not compute cross-track
+    distance in metres, a ground track, or a waypoint: those would need GPS later, which this heading-only app
+    does not use. It does not send any command to a vehicle. Colour-band and quality thresholds are configurable
+    defaults, not a certified navigation tolerance. Nothing here is hardware-verified.

@@ -9,6 +9,7 @@ import sys
 from .hub import Hub
 from .server import serve
 from .sources import make_source
+from .target_heading import DEFAULT_CONFIG_PATH, load_config as load_target_config
 
 
 def main(argv=None):
@@ -34,6 +35,16 @@ def main(argv=None):
                     help="allowlist of verified device UIDs (D8; default config/verified_devices.json, ships empty; "
                          "missing or malformed = empty). Only serial samples whose meta.device_identity.uid is listed "
                          "show the badge ALLOWLISTED DEVICE (identity not authenticated)")
+    ap.add_argument("--target-config", default=DEFAULT_CONFIG_PATH,
+                    help="JSON file with go-to-direction thresholds (default: config/target_heading.json)")
+    ap.add_argument("--target-green", type=float, default=None,
+                    help="override: |error| ≤ this many degrees is the green band (config default 5)")
+    ap.add_argument("--target-yellow", type=float, default=None,
+                    help="override: |error| ≤ this many degrees is the yellow band (config default 15)")
+    ap.add_argument("--target-hysteresis", type=float, default=None,
+                    help="override: extra degrees of hold before a colour/instruction band changes")
+    ap.add_argument("--target-quality-min", type=float, default=None,
+                    help="override: heading_core quality below this shows 'direction unreliable' (config default 0.3)")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args(argv)
     if a.verified_devices is None:
@@ -42,8 +53,12 @@ def main(argv=None):
     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO,
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
+    target_cfg = load_target_config(a.target_config, overrides={
+        "green_deg": a.target_green, "yellow_deg": a.target_yellow,
+        "hysteresis_deg": a.target_hysteresis, "quality_min": a.target_quality_min,
+    })
     hub = Hub(a.source, declination_deg=a.declination, stale_after_s=a.stale,
-              verified_devices_path=a.verified_devices)
+              verified_devices_path=a.verified_devices, target_config=target_cfg)
     if a.calibration:
         import json
         with open(a.calibration) as f:

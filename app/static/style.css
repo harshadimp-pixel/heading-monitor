@@ -1,5 +1,5 @@
 :root{--bg:#0b1016;--panel:#121a23;--panel2:#18222e;--line:#243243;--text:#e3eaf2;--muted:#8a9bb0;
---measured:#38d6ff;--raw:#7f8ea3;--reference:#ffb547;--truth:#b38cff;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;
+--measured:#38d6ff;--raw:#7f8ea3;--reference:#ffb547;--target:#4ade80;--truth:#b38cff;--ok:#34d399;--warn:#fbbf24;--bad:#f87171;
 --bx:#ff6b6b;--by:#4ade80;--bz:#60a5fa;--bm:#e5e7eb;--sim:#f59e0b;--replay:#3b82f6;--hw:#10b981}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -30,12 +30,14 @@ code{background:#0f1720;padding:1px 4px;border-radius:4px;font-size:12px}
 #panelStatus{grid-column:span 4}
 #panelAttitude,#panelGps{grid-column:span 4}
 #panelCalib,#panelRecord,#panelTest{grid-column:span 4}
+#panelTarget{grid-column:span 8}
 h2{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 h3{margin:14px 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
 .tag{font-size:11px;font-weight:600;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
 .tag.gps{color:#93c5fd;border-color:#1e3a5f}.tag.sim{color:var(--sim);border-color:#5b3a06}.tag.warn{color:var(--warn);border-color:#5b4a06}
 .heading-body{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
 #compass{width:340px;max-width:100%;height:auto;cursor:crosshair;flex:0 0 auto}
+#targetArrow{width:180px;max-width:100%;height:auto;flex:0 0 auto}
 .heading-readout{flex:1;min-width:260px;display:flex;flex-direction:column;gap:10px}
 .metric .label{color:var(--muted);font-size:12px}
 .metric .value{font-variant-numeric:tabular-nums;font-weight:700}
@@ -55,7 +57,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 button.active{background:#b45309;border-color:#d97706}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
 .sw{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:5px;vertical-align:middle}
-.sw.measured{background:var(--measured)}.sw.raw{background:var(--raw)}.sw.reference{background:var(--reference)}.sw.truth{background:var(--truth)}
+.sw.measured{background:var(--measured)}.sw.raw{background:var(--raw)}.sw.reference{background:var(--reference)}.sw.target{background:var(--target)}.sw.truth{background:var(--truth)}
 .sw.bx{background:var(--bx)}.sw.by{background:var(--by)}.sw.bz{background:var(--bz)}.sw.bm{background:var(--bm)}
 .note{color:#b6c3d3;font-size:12.5px;background:#0f1720;border-left:3px solid #335;padding:8px 10px;border-radius:6px;margin:10px 0 0}
 .note.small{font-size:11.5px}
@@ -84,6 +86,12 @@ td.unk{color:var(--muted);font-style:italic}
 .test-panel{border-color:#5b4a06}
 .small{font-size:11.5px}.muted{color:var(--muted)}
 footer{color:var(--muted);font-size:12px;padding:6px 20px 20px}
-@media (max-width:1200px){.heading-panel,.panel.wide{grid-column:span 12}#panelStatus,#panelAttitude,#panelGps,#panelCalib,#panelRecord,#panelTest{grid-column:span 6}}
-@media (max-width:760px){.panel,.heading-panel,.panel.wide,#panelStatus,#panelAttitude,#panelGps,#panelCalib,#panelRecord,#panelTest{grid-column:span 12}.field-nums{grid-template-columns:repeat(3,1fr)}.source-badge{font-size:20px;min-width:0}.badge-wrap{margin-left:0}}
+@media (max-width:1200px){.heading-panel,.panel.wide,#panelTarget{grid-column:span 12}#panelStatus,#panelAttitude,#panelGps,#panelCalib,#panelRecord,#panelTest{grid-column:span 6}}
+@media (max-width:760px){.panel,.heading-panel,.panel.wide,#panelTarget,#panelStatus,#panelAttitude,#panelGps,#panelCalib,#panelRecord,#panelTest{grid-column:span 12}.field-nums{grid-template-columns:repeat(3,1fr)}.source-badge{font-size:20px;min-width:0}.badge-wrap{margin-left:0}}
 .device-id{max-width:520px;color:var(--muted);line-height:1.35}
+
+.instruction{margin-top:6px;font-size:28px;font-weight:800;letter-spacing:.3px;padding:10px 14px;border-radius:10px;border:2px solid var(--line);display:inline-block;min-width:220px}
+.instruction.green{color:#064e3b;background:#6ee7b7;border-color:#34d399}
+.instruction.yellow{color:#451a03;background:#fde68a;border-color:#fbbf24}
+.instruction.red{color:#7f1d1d;background:#fecaca;border-color:#f87171}
+.instruction.unknown,.instruction.unreliable{color:var(--muted);background:#1b2430;border-color:#334155;font-style:italic;font-weight:700;font-size:22px}

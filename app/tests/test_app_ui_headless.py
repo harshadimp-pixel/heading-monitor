@@ -201,3 +201,46 @@ def test_d8_forged_ingest_claims_show_unverified(tmp_path):
     assert t["sourceBadge"] == "UNVERIFIED SOURCE"
     assert "ALLOWLISTED" not in t["sourceBadge"] and "Live" not in t["evidenceBanner"]
     assert "not treated as live" in t["evidenceBanner"] and hidden is True
+
+def test_go_to_direction_mode_renders_instruction_and_keeps_simulated_badge():
+    """Go-to-direction: typed target, lock, unknown when stale; D8/sim badge unchanged."""
+    ids = ["sourceBadge", "targetInstruction", "targetErrorValue", "targetHeadingValue", "headingValue"]
+    with run_app("--source", "ingest", "--stale", "30") as (base, port):
+        with HeadlessPage(base + "/") as page:
+            page.wait_for("window.__hmProbe && window.__hmProbe().connected")
+            t0 = page.texts(["targetInstruction", "sourceBadge"])
+            assert t0["targetInstruction"] == "unknown"
+            lock_off = page.eval("!document.getElementById('targetLock').disabled")
+            assert lock_off is False
+
+            for i in range(8):
+                post_json(base + "/api/sample", sample(i * 0.05, 10.0, source="sim"))
+            page.wait_for(_rendered(get_json(base + "/api/history")["records"][-1]["seq"]))
+            post_json(base + "/api/target", {"deg": 0})
+            # status update arrives on the next record or immediately via next render poll
+            post_json(base + "/api/sample", sample(0.5, 10.0, source="sim"))
+            page.wait_for(_rendered(get_json(base + "/api/history")["records"][-1]["seq"]))
+            page.wait_for("(() => { const e = document.getElementById('targetInstruction'); return e && e.textContent.indexOf('LEFT') >= 0 ? true : null; })()")
+            left = page.texts(ids)
+            probe = page.eval("window.__hmProbe()")
+            assert left["sourceBadge"] == "SIMULATED"
+            assert "LEFT" in left["targetInstruction"] and left["targetInstruction"].startswith("+")
+            assert left["targetErrorValue"].startswith("+")
+            assert probe["targetBand"] in ("yellow", "green", "red")
+            assert probe["targetLockEnabled"] is True
+
+            assert page.eval("!document.getElementById('targetLock').disabled") is True
+            code, j = post_json(base + "/api/target", {"lock": True})
+            assert code == 200 and j.get("locked") is True
+            # status is pushed every 100 ms even without a new sample
+            page.wait_for("(() => { const e = document.getElementById('targetInstruction'); return e && e.textContent === 'on target' ? true : null; })()")
+            locked = page.texts(["targetInstruction", "sourceBadge", "targetErrorValue"])
+            assert locked["sourceBadge"] == "SIMULATED" and locked["targetInstruction"] == "on target"
+
+            post_json(base + "/api/target", {"deg": None})
+            post_json(base + "/api/sample", sample(0.7, 10.0, source="sim"))
+            page.wait_for(_rendered(get_json(base + "/api/history")["records"][-1]["seq"]))
+            page.wait_for("(() => { const e = document.getElementById('targetInstruction'); return e && e.textContent === 'unknown' ? true : null; })()")
+            cleared = page.texts(["targetInstruction", "sourceBadge"])
+            assert cleared["targetInstruction"] == "unknown" and cleared["sourceBadge"] == "SIMULATED"
+

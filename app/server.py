@@ -9,6 +9,7 @@ Routes (JSON unless noted):
   GET  /api/export.csv        history ring buffer as CSV (text/csv)
   POST /api/sample            ingest one contract Sample (only with --source ingest)
   POST /api/reference         {"deg": number|null}
+  POST /api/target            {"deg": number|null} | {"lock": true}   (go-to-direction; 360 stored as 0)
   POST /api/control           {"paused": bool} | {"dropout_s": number}   (TEST controls)
   POST /api/calib/start|stop|fit|apply|clear|save|load ; GET /api/calib/list, /api/calib/current
   POST /api/record/start {"format":"csv"|"jsonl"}, /api/record/stop ; GET /api/recordings
@@ -199,6 +200,21 @@ def make_handler(hub: Hub, bc: Broadcaster):
                     raise ValueError("deg must be a number or null")
                 hub.set_reference(deg)
                 return self._json({"ok": True, "reference_deg": hub.reference_deg})
+            if p == "/api/target":
+                if b.get("lock") is True:
+                    try:
+                        deg = hub.lock_target()
+                    except ValueError as e:
+                        return self._json({"ok": False, "error": str(e)}, 409)
+                    return self._json({"ok": True, "target_deg": deg, "locked": True})
+                deg = b.get("deg")
+                if deg is not None and not isinstance(deg, (int, float)):
+                    raise ValueError("deg must be a number or null")
+                try:
+                    hub.set_target(deg)
+                except ValueError as e:
+                    return self._json({"ok": False, "error": str(e)}, 400)
+                return self._json({"ok": True, "target_deg": hub.target_deg})
             if p == "/api/control":
                 if "paused" in b:
                     hub.set_paused(b["paused"])

@@ -20,6 +20,10 @@ from .core_adapter import CoreAdapter
 from .provenance import apply_serial_provenance, load_verified_devices
 from .sources import gps_status, parse_gps, validate_sample
 from ._stubs import angle_diff_deg, wrap360
+from .target_heading import (
+    Guidance, GuideHold, TargetConfig, evaluate as evaluate_target,
+    load_config as load_target_config, parse_bearing,
+)
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 RECORDINGS_DIR = os.path.join(APP_DIR, "recordings")
@@ -37,7 +41,8 @@ CSV_COLUMNS = ["recv_time_iso", "t", "source", "heading_deg", "heading_raw_deg",
                "warnings", "sensor_status", "estimator_backend", "truth_heading_deg_sim_only",
                "gps_status", "gps_fix", "gps_num_sat", "gps_hdop", "mag_raw_x", "mag_raw_y", "mag_raw_z",
                "original_source", "transport", "device_status", "device_verified",
-               "device_board_reported", "device_variant_reported", "device_uid_reported"]
+               "device_board_reported", "device_variant_reported", "device_uid_reported",
+               "target_deg", "target_error_deg"]
 
 
 def _iso(ms: float) -> str:
@@ -63,7 +68,8 @@ def record_to_row(r: dict) -> list:
             r.get("gps_fix") or "", _num(r.get("gps_num_sat")), _num(r.get("gps_hdop")), *raw,
             r.get("original_source") or "", r.get("transport") or "", r.get("device_status") or "",
             "" if r.get("device_status") is None else str(bool(r.get("device_verified"))).lower(),
-            r.get("device_board") or "", r.get("device_variant") or "", r.get("device_uid") or ""]
+            r.get("device_board") or "", r.get("device_variant") or "", r.get("device_uid") or "",
+            _num(r.get("target_deg")), _num(r.get("target_error_deg"))]
 
 
 def safe_name(name: str, ext: str) -> str:
@@ -73,7 +79,7 @@ def safe_name(name: str, ext: str) -> str:
 
 class Hub:
     def __init__(self, source_spec: str, declination_deg: float = 0.0, stale_after_s: float = STALE_AFTER_S,
-                 verified_devices_path: str | None = None):
+                 verified_devices_path: str | None = None, target_config: TargetConfig | None = None):
         self.lock = threading.RLock()
         self.stale_after_s = float(stale_after_s)
         self.source_spec = source_spec
@@ -95,6 +101,10 @@ class Hub:
         self.last_error = None
         self.source_status = {"transport": source_spec.split(":")[0], "state": "starting"}
         self.reference_deg = None
+        self.target_deg = None          # Go-to-direction target; independent of reference_deg
+        self._target_hold = GuideHold()
+        self.target_cfg = target_config if target_config is not None else load_target_config()
+        self._guidance = Guidance(error_deg=None, band=None, instruction="unknown", hold=GuideHold())
         self.paused = False
         self.dropout_until = 0.0
         self.wizard = {"collecting": False, "samples": [], "target": 300, "bins": set(),
@@ -210,6 +220,7 @@ class Hub:
         if r.get("reference_deg") is None:
             r["reference_deg"] = self.reference_deg
         r["sensor_status"] = self._status_for(r)
+        self._apply_target(r, heading_available=True)
         return r
 
     @staticmethod
@@ -224,6 +235,52 @@ class Hub:
     def set_reference(self, deg):
         with self.lock:
             self.reference_deg = None if deg is None else wrap360(float(deg))
+
+    def set_target(self, deg):
+        """Set or clear the go-to-direction target. 360 is stored as 0. Raises ValueError if invalid."""
+        with self.lock:
+            self.target_deg = None if deg is None else parse_bearing(deg)
+            self._target_hold = GuideHold()
+            self._refresh_guidance(heading_available=self._heading_is_fresh())
+
+    def lock_target(self):
+        """Set the target to the current filtered heading. Raises ValueError when none is available."""
+        with self.lock:
+            if not self._heading_is_fresh():
+                raise ValueError("no heading available")
+            h = self.latest.get("heading_deg")
+            self.target_deg = parse_bearing(wrap360(float(h)))
+            self._target_hold = GuideHold()
+            self._refresh_guidance(heading_available=True)
+            return self.target_deg
+
+    def _heading_is_fresh(self) -> bool:
+        if self.latest is None or not isinstance(self.latest.get("heading_deg"), (int, float)):
+            return False
+        if not math.isfinite(self.latest["heading_deg"]):
+            return False
+        if self.last_recv_mono is None:
+            return False
+        return (time.monotonic() - self.last_recv_mono) <= self.stale_after_s
+
+    def _apply_target(self, r: dict, heading_available: bool):
+        h = r.get("heading_deg")
+        q = r.get("quality")
+        g = evaluate_target(h, self.target_deg, q, self._target_hold, self.target_cfg,
+                            heading_available=heading_available)
+        self._target_hold = g.hold
+        self._guidance = g
+        r["target_deg"] = self.target_deg
+        r["target_error_deg"] = g.error_deg
+        r["target_band"] = g.band
+        r["target_instruction"] = g.instruction
+
+    def _refresh_guidance(self, heading_available: bool):
+        if self.latest is not None:
+            self._apply_target(self.latest, heading_available=heading_available)
+        else:
+            self._guidance = evaluate_target(None, self.target_deg, None, GuideHold(), self.target_cfg,
+                                             heading_available=False)
 
     def set_paused(self, paused: bool):
         with self.lock:
@@ -388,6 +445,14 @@ class Hub:
                 "wizard": self.wizard_status(),
                 "recording": self.recorder.info() if self.recorder else None,
                 "reference_deg": self.reference_deg,
+                "target_deg": self.target_deg,
+                "target_error_deg": self._guidance.error_deg if self._heading_is_fresh() else None,
+                "target_instruction": (self._guidance.instruction
+                                       if self._heading_is_fresh() or self._guidance.instruction == "unknown"
+                                       else "unknown"),
+                "target_band": self._guidance.band if self._heading_is_fresh() else None,
+                "target_lock_available": self._heading_is_fresh(),
+                "target_config": self.target_cfg.as_dict(),
                 "paused": self.paused,
                 "dropout_remaining_s": max(0.0, self.dropout_until - now),
                 "counts": dict(self.counts),
@@ -428,8 +493,14 @@ class Recorder:
     def write(self, rec, sample):
         if self.fmt == "csv":
             self.w.writerow(record_to_row(rec))
-        else:  # JSONL of the ORIGINAL contract Samples -> directly replayable with --source replay:
-            self.f.write(json.dumps(sample, separators=(",", ":")) + "\n")
+        else:  # JSONL of the ORIGINAL contract Samples -> directly replayable with --source replay.
+            # Target/error are written under meta so replay still accepts the line; the input sample is not mutated.
+            line = dict(sample)
+            meta = dict(line["meta"]) if isinstance(line.get("meta"), dict) else {}
+            meta["target_deg"] = rec.get("target_deg")
+            meta["target_error_deg"] = rec.get("target_error_deg")
+            line["meta"] = meta
+            self.f.write(json.dumps(line, separators=(",", ":")) + "\n")
         self.n += 1
         if self.n % 50 == 0:
             self.f.flush()

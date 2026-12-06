@@ -10,7 +10,12 @@ const S = { records: [], status: null, statusAt: 0, connected: false, lastMsgAt:
             messages: 0, renders: 0, renderedSeq: 0 };
 // Read-only readiness probe for automated UI tests: how many WS messages arrived and which sample seq was last rendered.
 window.__hmProbe = () => ({ connected: S.connected, messages: S.messages, records: S.records.length,
-  latestSeq: S.records.length ? S.records[S.records.length - 1].seq : 0, renderedSeq: S.renderedSeq, renders: S.renders });
+  latestSeq: S.records.length ? S.records[S.records.length - 1].seq : 0, renderedSeq: S.renderedSeq, renders: S.renders,
+  targetDeg: S.status ? S.status.target_deg : null,
+  targetErrorDeg: S.status ? S.status.target_error_deg : null,
+  targetInstruction: ($("targetInstruction") || {}).textContent || null,
+  targetBand: (S.status && S.status.target_band) || null,
+  targetLockEnabled: $("targetLock") ? !$("targetLock").disabled : false });
 
 // ---------------------------------------------------------------- math helpers (mirrored in tests)
 const { wrap360, angleDiff, roundHeading, cardinal, isNum, badgeLabel, badgeInfo, ALLOWLISTED_BANNER } = window.HeadingMath;
@@ -86,10 +91,14 @@ function buildCompass() {
       fill: c, "font-size": 20, "font-weight": 800 }, svg);
     t.textContent = l;
   });
-  // reference: dashed line + rim triangle
+  // reference: dashed line + rim triangle (comparison mark, independent of the go-to-direction target)
   C.ref = el("g", { visibility: "hidden" }, svg);
   el("line", { x1: 0, y1: 0, x2: 0, y2: -146, stroke: "#ffb547", "stroke-width": 2.5, "stroke-dasharray": "7 5" }, C.ref);
   el("polygon", { points: "0,-150 -9,-164 9,-164", fill: "#ffb547" }, C.ref);
+  // target: solid green tick + outward chevron, distinct from the amber reference triangle
+  C.target = el("g", { visibility: "hidden" }, svg);
+  el("line", { x1: 0, y1: -100, x2: 0, y2: -148, stroke: "#4ade80", "stroke-width": 3 }, C.target);
+  el("polygon", { points: "0,-168 -11,-150 11,-150", fill: "#4ade80", stroke: "#0b1016", "stroke-width": 1 }, C.target);
   // raw needle
   C.raw = el("g", { visibility: "hidden" }, svg);
   el("line", { x1: 0, y1: 0, x2: 0, y2: -100, stroke: "#7f8ea3", "stroke-width": 2 }, C.raw);
@@ -111,6 +120,25 @@ function buildCompass() {
 function setNeedle(g, deg) {
   if (isNum(deg)) { g.setAttribute("visibility", "visible"); g.setAttribute("transform", `rotate(${deg})`); }
   else g.setAttribute("visibility", "hidden");
+}
+
+const TA = {};
+function buildTargetArrow() {
+  const svg = $("targetArrow");
+  if (!svg) return;
+  el("circle", { r: 62, fill: "#0f1720", stroke: "#2b3b4f", "stroke-width": 2 }, svg);
+  // ticks at N/E/S/W
+  [["N", 0], ["E", 90], ["S", 180], ["W", 270]].forEach(([l, d]) => {
+    const a = d * Math.PI / 180;
+    const t = el("text", { x: 50 * Math.sin(a), y: -50 * Math.cos(a) + 4, "text-anchor": "middle",
+      fill: d === 0 ? "#f87171" : "#8a9bb0", "font-size": 11, "font-weight": 700 }, svg);
+    t.textContent = l;
+  });
+  TA.target = el("g", { visibility: "hidden" }, svg);
+  el("polygon", { points: "0,-72 -7,-60 7,-60", fill: "#4ade80" }, TA.target);
+  TA.arrow = el("g", { visibility: "hidden" }, svg);
+  el("polygon", { points: "0,-58 14,10 0,22 -14,10", fill: "#38d6ff", stroke: "#0b1016", "stroke-width": 1 }, TA.arrow);
+  el("circle", { r: 5, fill: "#e3eaf2" }, svg);
 }
 
 // ---------------------------------------------------------------- attitude
@@ -257,8 +285,22 @@ function render() {
   setVal("deviationValue", isNum(h) && isNum(ref) ? fmtSigned(angleDiff(h, ref)) : UNKNOWN);
   if (document.activeElement !== $("refNumber")) $("refNumber").value = isNum(ref) ? ref : "";
   if (isNum(ref) && document.activeElement !== $("refSlider")) $("refSlider").value = Math.round(ref) % 360;
-  setNeedle(C.meas, h); setNeedle(C.raw, hr); setNeedle(C.ref, ref);
+  const tgt = st ? st.target_deg : null;
+  setNeedle(C.meas, h); setNeedle(C.raw, hr); setNeedle(C.ref, ref); setNeedle(C.target, tgt);
   C.center.textContent = isNum(h) ? "" : "heading unknown";
+  setNeedle(TA.arrow, h); setNeedle(TA.target, tgt);
+  setVal("targetHeadingValue", isNum(h) ? `${fmtHeading(h)} ${cardinal(h)}` : UNKNOWN);
+  const terr = st && isNum(h) ? st.target_error_deg : null;
+  setVal("targetErrorValue", isNum(terr) ? fmtSigned(terr) : UNKNOWN);
+  if (document.activeElement !== $("targetNumber")) $("targetNumber").value = isNum(tgt) ? (Math.round(tgt * 10) / 10) : "";
+  $("targetLock").disabled = !(st && st.target_lock_available);
+  const inst = $("targetInstruction");
+  const instText = (st && st.target_instruction) || "unknown";
+  inst.textContent = instText;
+  let instCls = "unknown";
+  if (instText === "direction unreliable") instCls = "unreliable";
+  else if (st && st.target_band) instCls = st.target_band;
+  inst.className = "instruction " + instCls;
 
   // status
   let sensor = !S.connected ? "UNKNOWN" : (st ? st.sensor_status : "UNKNOWN");
@@ -323,6 +365,7 @@ function render() {
   drawChart($("headingChart"), [
     { data: pick((x) => x.truth_heading_deg), color: "#b38cff", dash: [3, 3], wrap: true },
     { data: pick((x) => x.reference_deg), color: "#ffb547", dash: [7, 5], wrap: true },
+    { data: pick((x) => x.target_deg), color: "#4ade80", dash: [2, 4], wrap: true },
     { data: pick((x) => x.heading_raw_deg), color: "#7f8ea3", wrap: true },
     { data: pick((x) => x.heading_deg), color: "#38d6ff", width: 2, wrap: true }],
     { now, windowS: win, y: [0, 360], yTicks: [0, 90, 180, 270, 360] });
@@ -340,11 +383,12 @@ function renderTable() {
     return `<tr><td>${new Date(x.recv_ms).toLocaleTimeString([], { hour12: false })}.${String(Math.floor(x.recv_ms % 1000)).padStart(3, "0")}</td>` +
       `<td>${(badgeInfo(x.source, x.original_source, x.transport, x.device_verified) || {}).text || x.source}</td>` + cell(x.heading_deg, (v) => roundHeading(v).toFixed(1)) +
       cell(x.heading_raw_deg, (v) => roundHeading(v).toFixed(1)) + cell(x.reference_deg, (v) => v.toFixed(1)) +
-      cell(x.deviation_deg, (v) => v.toFixed(1)) + cell(m[0], (v) => v.toFixed(2)) + cell(m[1], (v) => v.toFixed(2)) +
+      cell(x.deviation_deg, (v) => v.toFixed(1)) + cell(x.target_deg, (v) => v.toFixed(1)) +
+      cell(x.target_error_deg, (v) => v.toFixed(1)) + cell(m[0], (v) => v.toFixed(2)) + cell(m[1], (v) => v.toFixed(2)) +
       cell(m[2], (v) => v.toFixed(2)) + cell(x.field_raw_uT, (v) => v.toFixed(2)) + cell(x.quality, (v) => v.toFixed(2)) +
       `<td>${x.sensor_status}</td>` + (x.gps_fix && x.gps_fix !== "unknown" ? `<td>${x.gps_fix}</td>` : `<td class="unk">${UNKNOWN}</td>`) + `</tr>`;
   });
-  $("samplesTable").tBodies[0].innerHTML = rows.join("") || `<tr><td colspan="13" class="unk">No samples received</td></tr>`;
+  $("samplesTable").tBodies[0].innerHTML = rows.join("") || `<tr><td colspan="15" class="unk">No samples received</td></tr>`;
 }
 
 function fmtCal(c) {
@@ -384,6 +428,8 @@ async function post(url, body) {
 }
 const msg = (t) => { $("calMsg").textContent = t; };
 function setReference(deg) { post("/api/reference", { deg }).catch((e) => alert(e.message)); }
+function setTarget(deg) { post("/api/target", { deg }).catch((e) => alert(e.message)); }
+function lockTarget() { post("/api/target", { lock: true }).catch((e) => alert(e.message)); }
 async function refreshLists() {
   const [c, r] = await Promise.all([fetch("/api/calib/list").then((x) => x.json()), fetch("/api/recordings").then((x) => x.json())]);
   const sel = $("calFiles"), cur = sel.value;
@@ -398,6 +444,14 @@ function wire() {
   $("refSlider").oninput = (e) => setReference(+e.target.value);
   $("refUseCurrent").onclick = () => { const r = latest(); if (isFresh() && r && isNum(r.heading_deg)) setReference(Math.round(r.heading_deg * 10) / 10 % 360); };
   $("refClear").onclick = () => setReference(null);
+  $("targetSet").onclick = () => {
+    const v = parseFloat($("targetNumber").value);
+    if (!isNum(v)) { alert("Enter a target bearing in degrees (0–360)."); return; }
+    setTarget(v);
+  };
+  $("targetNumber").onkeydown = (e) => { if (e.key === "Enter") $("targetSet").click(); };
+  $("targetLock").onclick = () => lockTarget();
+  $("targetClear").onclick = () => setTarget(null);
   $("calStart").onclick = () => post("/api/calib/start", { target: 300 }).then(() => msg("Collecting: rotate the sensor through all orientations.")).catch((e) => msg(e.message));
   $("calStop").onclick = () => post("/api/calib/stop").catch((e) => msg(e.message));
   $("calFit").onclick = () => post("/api/calib/fit").then((j) => msg(`Fit OK (${j.backend}). Review, then Apply.`)).catch((e) => msg("Fit failed: " + e.message));
@@ -418,5 +472,5 @@ function wire() {
   setInterval(refreshLists, 5000); refreshLists();
 }
 
-buildCompass(); wire(); connect(); requestAnimationFrame(render);
+buildCompass(); buildTargetArrow(); wire(); connect(); requestAnimationFrame(render);
 setInterval(() => { S.dirty = true; }, 250); // re-evaluate staleness even with no new data

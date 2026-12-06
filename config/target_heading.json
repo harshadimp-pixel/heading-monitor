@@ -1,0 +1,7 @@
+{
+  "green_deg": 5.0,
+  "yellow_deg": 15.0,
+  "hysteresis_deg": 1.0,
+  "quality_min": 0.3,
+  "on_target_deg": 0.5
+}

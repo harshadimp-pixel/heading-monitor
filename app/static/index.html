@@ -36,7 +36,7 @@
   <section class="panel heading-panel" id="panelHeading">
     <h2>Heading <span class="tag">orientation &middot; magnetometer</span></h2>
     <div class="heading-body">
-      <svg id="compass" viewBox="-160 -160 320 320" role="img" aria-label="Compass rose: measured vs reference heading"></svg>
+      <svg id="compass" viewBox="-160 -160 320 320" role="img" aria-label="Compass rose: measured heading, user reference, and go-to-direction target"></svg>
       <div class="heading-readout">
         <div class="metric big">
           <div class="label" id="headingLabel">Measured heading (filtered estimate, magnetic)</div>
@@ -65,13 +65,49 @@
         <div class="legend">
           <span><i class="sw measured"></i>Measured (filtered)</span>
           <span><i class="sw raw"></i>Unfiltered</span>
-          <span><i class="sw reference"></i>Reference</span>
+          <span><i class="sw reference"></i>Reference (comparison)</span>
+          <span><i class="sw target"></i>Target (go-to-direction)</span>
         </div>
       </div>
     </div>
     <p class="note"><b>Heading is orientation, not movement or position.</b> It is the direction the sensor's
       forward (x) axis points, measured clockwise from magnetic north (true north only if a declination is configured).
       A vehicle can point one way and travel another (wind, drift, reversing).</p>
+  </section>
+
+  <!-- GO TO DIRECTION (display-only guidance) -->
+  <section class="panel heading-panel" id="panelTarget">
+    <h2>Go to direction <span class="tag">display only</span> <span class="tag">no vehicle control</span></h2>
+    <div class="heading-body">
+      <svg id="targetArrow" viewBox="-80 -90 160 200" role="img" aria-label="Current heading arrow"></svg>
+      <div class="heading-readout">
+        <div class="metric big">
+          <div class="label">Current direction (filtered heading)</div>
+          <div class="value" id="targetHeadingValue">Unknown</div>
+        </div>
+        <div class="metric">
+          <div class="label">Target bearing (degrees, 0–360; 360 is stored as 0)</div>
+          <div class="ref-row">
+            <input id="targetNumber" type="number" min="0" max="360" step="0.1" placeholder="not set" aria-label="Target bearing degrees">
+            <button id="targetSet">Set target</button>
+            <button id="targetLock" disabled title="Set the target to the current filtered heading">Lock this direction</button>
+            <button id="targetClear" class="ghost">Clear</button>
+          </div>
+        </div>
+        <div class="metric">
+          <div class="label">Deviation from target (measured − target, ±180°)</div>
+          <div class="value mid" id="targetErrorValue">Unknown</div>
+          <div class="instruction unknown" id="targetInstruction">unknown</div>
+        </div>
+      </div>
+    </div>
+    <p class="note">Display-only guidance: this screen does not steer a vehicle and is not geographic waypoint
+      navigation (no cross-track distance). <b>Target</b> is the heading you want to go to. The
+      <b>reference</b> marker on the compass above is a separate comparison heading; the two can be set
+      independently. Positive error means the current heading is clockwise of the target: go LEFT.
+      Colour bands (from <code>config/target_heading.json</code>): green ≤5°, yellow ≤15°, red beyond,
+      with hysteresis so the instruction does not flicker. When heading quality is poor the instruction is
+      “direction unreliable”. Nothing here is hardware-verified.</p>
   </section>
 
   <!-- STATUS / ACCURACY -->
@@ -138,11 +174,11 @@
       </select>
     </h2>
     <canvas id="headingChart" class="chart" height="200"></canvas>
-    <div class="legend"><span><i class="sw measured"></i>Measured</span><span><i class="sw raw"></i>Unfiltered</span><span><i class="sw reference"></i>Reference</span><span><i class="sw truth"></i>Sim truth</span><span class="muted">gaps = no data</span></div>
+    <div class="legend"><span><i class="sw measured"></i>Measured</span><span><i class="sw raw"></i>Unfiltered</span><span><i class="sw reference"></i>Reference</span><span><i class="sw target"></i>Target</span><span><i class="sw truth"></i>Sim truth</span><span class="muted">gaps = no data</span></div>
     <h3>Recent samples</h3>
     <div class="table-wrap">
       <table id="samplesTable">
-        <thead><tr><th>Time (local)</th><th>Source</th><th>Heading °</th><th>Unfilt. °</th><th>Ref °</th><th>Dev °</th>
+        <thead><tr><th>Time (local)</th><th>Source</th><th>Heading °</th><th>Unfilt. °</th><th>Ref °</th><th>Dev °</th><th>Target °</th><th>Tgt err °</th>
           <th>Bx</th><th>By</th><th>Bz</th><th>|B|</th><th>Quality</th><th>Status</th><th>GPS fix</th></tr></thead>
         <tbody></tbody>
       </table>
