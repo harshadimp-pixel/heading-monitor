@@ -1,0 +1,328 @@
+diff --git a/app/__main__.py b/app/__main__.py
+index f5b66b4..1e24ef9 100644
+--- a/app/__main__.py
++++ b/app/__main__.py
+@@ -62,22 +62,32 @@ def main(argv=None):
+     logging.basicConfig(level=logging.DEBUG if a.verbose else logging.INFO,
+                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+ 
+-    from .dronecan_mag import DEFAULT_CONFIG_PATH as DRONECAN_CFG, DroneCANUnavailable, load_config as load_dc_cfg
++    from .dronecan_mag import (
++        DEFAULT_CONFIG_PATH as DRONECAN_CFG, DroneCANUnavailable,
++        load_config as load_dc_cfg, make_core_config,
++    )
+     if a.dronecan_config is None:
+         a.dronecan_config = DRONECAN_CFG
+     decl = a.declination
+-    if decl is None:
+-        if a.source.startswith("dronecan:"):
+-            decl = float(load_dc_cfg(a.dronecan_config).get("declination_deg") or 0.0)
+-        else:
+-            decl = 0.0
++    dc_cfg = None
++    core_cfg = None
++    if a.source.startswith("dronecan:"):
++        dc_cfg = load_dc_cfg(a.dronecan_config)
++        if decl is None:
++            decl = float(dc_cfg.get("declination_deg") or 0.0)
++        core_cfg = make_core_config(dc_cfg)
++    elif decl is None:
++        decl = 0.0
+ 
+     target_cfg = load_target_config(a.target_config, overrides={
+         "green_deg": a.target_green, "yellow_deg": a.target_yellow,
+         "hysteresis_deg": a.target_hysteresis, "quality_min": a.target_quality_min,
+     })
+     hub = Hub(a.source, declination_deg=decl, stale_after_s=a.stale,
+-              verified_devices_path=a.verified_devices, target_config=target_cfg)
++              verified_devices_path=a.verified_devices, target_config=target_cfg,
++              core_config=core_cfg)
++    if dc_cfg and dc_cfg.get("hard_iron_calibrated"):
++        hub.apply_dronecan_hardiron_calibrated(dc_cfg)
+     if a.calibration:
+         import json
+         with open(a.calibration) as f:
+diff --git a/app/core_adapter.py b/app/core_adapter.py
+index 2e1b8e7..4f6b7cf 100644
+--- a/app/core_adapter.py
++++ b/app/core_adapter.py
+@@ -26,8 +26,9 @@ STUB = "STUB"
+ 
+ 
+ class CoreAdapter:
+-    def __init__(self, declination_deg: float = 0.0):
++    def __init__(self, declination_deg: float = 0.0, config=None):
+         self.declination_deg = declination_deg
++        self.config = config  # optional heading_core.CoreConfig; None = library defaults
+         self.lock = threading.Lock()
+         self.cal_dict: dict | None = None
+         self.cal_backend: str | None = None
+@@ -53,12 +54,16 @@ class CoreAdapter:
+                 real_cal = self._real_cal_from_dict(d)
+                 if d is not None and real_cal is None:
+                     raise NotImplementedError("Calibration.from_dict not implemented")
+-                self._real_est = _REAL_EST(calibration=real_cal, declination_deg=self.declination_deg)
++                kw = {} if self.config is None else {"config": self.config}
++                self._real_est = _REAL_EST(calibration=real_cal, declination_deg=self.declination_deg, **kw)
+             except NotImplementedError:
+                 self._real_est = None
+         stub_cal = _stubs.StubCalibration.from_dict(d) if d is not None else None
+         self._stub_est = _stubs.StubHeadingEstimator(calibration=stub_cal,
+                                                      declination_deg=self.declination_deg)
++        if self.config is not None and hasattr(self._stub_est, "expected_field_uT"):
++            self._stub_est.expected_field_uT = getattr(self.config, "expected_field_uT",
++                                                       self._stub_est.expected_field_uT)
+ 
+     def fit(self, samples_uT):
+         """Returns (calibration dict, backend name). Does not apply it."""
+@@ -108,4 +113,6 @@ class CoreAdapter:
+         return {"heading_core_importable": _hc is not None,
+                 "estimator_backend": self.est_backend,
+                 "calibration_backend": self.cal_backend,
+-                "declination_deg": self.declination_deg}
++                "declination_deg": self.declination_deg,
++                "expected_field_uT": None if self.config is None else getattr(self.config, "expected_field_uT", None),
++                "expected_dip_deg": None if self.config is None else getattr(self.config, "expected_dip_deg", None)}
+diff --git a/app/dronecan_mag.py b/app/dronecan_mag.py
+index f8d8069..1a98403 100644
+--- a/app/dronecan_mag.py
++++ b/app/dronecan_mag.py
+@@ -81,6 +81,12 @@ PUNE_FIELD_SOURCE = (
+ DEFAULT_TOLERANCE_FRAC = 0.20
+ DEFAULT_STALE_AFTER_S = 2.0
+ DEFAULT_BITRATE = 1_000_000
++# For a level, no-accel stream, heading_core multiplies quality by
++# no_accel_quality_factor (0.7). The default uncalibrated factor 0.5 would
++# then give 0.35 after expected_field is set to the Pune WMM value, which is
++# already above quality_min 0.3. 0.4 keeps an uncalibrated in-range sample
++# at 0.28, below the gate, while a rotate-360-calibrated one reaches 0.70.
++UNCALIBRATED_QUALITY_FACTOR = 0.4
+ HEADING_MODE = "LEVEL-ONLY"
+ WARN_FIELD_NORM = "FIELD_NORM_OUT_OF_RANGE"
+ 
+@@ -159,9 +165,11 @@ def default_config() -> dict:
+         "declination_deg": PUNE_DECLINATION_DEG,
+         "expected_field_uT": PUNE_FIELD_UT,
+         "expected_field_nT": PUNE_FIELD_NT,
++        "expected_dip_deg": PUNE_INCLINATION_DEG,
+         "expected_field_source": PUNE_FIELD_SOURCE,
+         "field_tolerance_frac": DEFAULT_TOLERANCE_FRAC,
+         "stale_after_s": DEFAULT_STALE_AFTER_S,
++        "hard_iron_calibrated": False,
+         "location": {
+             "name": "Pune, India",
+             "lat_deg": PUNE_LAT_DEG,
+@@ -203,10 +211,12 @@ def _merge_config(dst: dict, src: dict) -> None:
+     if "hard_iron_uT" in src:
+         dst["hard_iron_uT"] = _as3(src["hard_iron_uT"], default=0.0)
+     for key, typ in (("declination_deg", float), ("expected_field_uT", float),
+-                     ("expected_field_nT", float), ("field_tolerance_frac", float),
+-                     ("stale_after_s", float)):
++                     ("expected_field_nT", float), ("expected_dip_deg", float),
++                     ("field_tolerance_frac", float), ("stale_after_s", float)):
+         if key in src and src[key] is not None:
+             dst[key] = typ(src[key])
++    if "hard_iron_calibrated" in src:
++        dst["hard_iron_calibrated"] = bool(src["hard_iron_calibrated"])
+     if "expected_field_source" in src and isinstance(src["expected_field_source"], str):
+         dst["expected_field_source"] = src["expected_field_source"]
+     if isinstance(src.get("location"), dict):
+@@ -459,6 +469,7 @@ class DroneCANProcessor:
+         offsets = snap["offsets_uT"]
+         with self._lock:
+             self.cfg["hard_iron_uT"] = offsets
++            self.cfg["hard_iron_calibrated"] = True
+             written = save_config(self.cfg, path)
+         snap["saved"] = written
+         snap["hard_iron_uT"] = offsets
+@@ -539,3 +550,45 @@ def _as3(values, default=None) -> list[float]:
+             raise ValueError("expected 3 finite numbers")
+         out.append(fv)
+     return out
++
++
++def make_core_config(cfg: dict | None = None):
++    """Public heading_core.CoreConfig for a DroneCAN source, or None if heading_core is absent.
++
++    Sets expected_field_uT and expected_dip_deg from the WMM values in the DroneCAN
++    config (D15). Does not change heading_core itself. expected_dip_deg uses the same
++    sign as heading_core (positive = field points down, northern hemisphere), which
++    matches WMM inclination I = +27.16° at Pune.
++    """
++    cfg = cfg or default_config()
++    try:
++        from heading_core import CoreConfig
++    except Exception:
++        return None
++    dip = cfg.get("expected_dip_deg")
++    dip = PUNE_INCLINATION_DEG if dip is None else float(dip)
++    return CoreConfig(
++        expected_field_uT=float(cfg.get("expected_field_uT") or PUNE_FIELD_UT),
++        expected_dip_deg=dip,
++        uncalibrated_quality_factor=UNCALIBRATED_QUALITY_FACTOR,
++    )
++
++
++def level_only_calibration_dict(cfg: dict | None = None, n_samples: int = 0) -> dict:
++    """Identity heading_core calibration: hard-iron was already applied in the source.
++
++    Used so a completed rotate-360 counts as calibrated (clears NOT_CALIBRATED)
++    without subtracting the offsets a second time.
++    """
++    cfg = cfg or default_config()
++    return {
++        "version": 1,
++        "method": "manual",
++        "offset_uT": [0.0, 0.0, 0.0],
++        "soft_iron": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
++        "field_uT": float(cfg.get("expected_field_uT") or PUNE_FIELD_UT),
++        "residual_rms_uT": None,
++        "n_samples": int(n_samples),
++        "coverage": None,
++    }
++
+diff --git a/app/dronecan_source.py b/app/dronecan_source.py
+index 22b99e9..1977037 100644
+--- a/app/dronecan_source.py
++++ b/app/dronecan_source.py
+@@ -23,6 +23,49 @@ from .sources import Source
+ log = logging.getLogger("app.dronecan_source")
+ 
+ 
++class _QuietAdapterOpenFilter(logging.Filter):
++    """Drop PyDroneCAN / pyserial tracebacks about a missing adapter (D16).
++
++    The SLCAN child process forwards logger.exception records through a queue;
++    on Linux it may also inherit the parent's StreamHandler (fork). The app
++    logs one clean line instead.
++    """
++
++    def filter(self, record: logging.LogRecord) -> bool:
++        try:
++            msg = record.getMessage()
++        except Exception:
++            msg = str(record.msg)
++        name = record.name or ""
++        if record.exc_info and (
++            name.startswith("dronecan")
++            or name.startswith("serial")
++        ):
++            low = msg.lower()
++            if (
++                "could not open port" in low
++                or "could not open port" in msg
++                or "io process failed" in low
++            ):
++                return False
++        return True
++
++
++def _install_open_filter() -> _QuietAdapterOpenFilter:
++    filt = _QuietAdapterOpenFilter()
++    for name in ("", "dronecan", "dronecan.driver.slcan", "serial", "serial.serialposix"):
++        logging.getLogger(name).addFilter(filt)
++    return filt
++
++
++def _remove_open_filter(filt: _QuietAdapterOpenFilter) -> None:
++    for name in ("", "dronecan", "dronecan.driver.slcan", "serial", "serial.serialposix"):
++        try:
++            logging.getLogger(name).removeFilter(filt)
++        except Exception:
++            pass
++
++
+ class DroneCANSource(Source):
+     kind = "dronecan"
+ 
+@@ -98,12 +141,19 @@ class DroneCANSource(Source):
+         self.set_status(state="starting",
+                         detail=f"opening {self.iface} (bitrate={self.bitrate}"
+                                + (f", baudrate={self.baudrate}" if self.baudrate else "") + ")")
++        filt = _install_open_filter()
+         try:
+-            node = d.make_node(self.iface, **kw)
+-        except Exception as e:
+-            self.set_status(state="fault", backend=self.status.get("backend"),
+-                            detail=f"failed to open DroneCAN interface {self.iface!r}: {e}")
+-            return
++            try:
++                node = d.make_node(self.iface, **kw)
++            except Exception as e:
++                detail = f"failed to open DroneCAN interface {self.iface!r}: {e}"
++                log.error("%s", detail)
++                self.set_status(state="fault", backend=self.status.get("backend"), detail=detail)
++                # The SLCAN log-proxy may still flush a queued record; keep the filter up briefly.
++                time.sleep(0.6)
++                return
++        finally:
++            _remove_open_filter(filt)
+         self._node = node
+         try:
+             node.add_handler(d.uavcan.equipment.ahrs.MagneticFieldStrength,
+diff --git a/app/hub.py b/app/hub.py
+index 4ce72c7..9e07c97 100644
+--- a/app/hub.py
++++ b/app/hub.py
+@@ -79,7 +79,8 @@ def safe_name(name: str, ext: str) -> str:
+ 
+ class Hub:
+     def __init__(self, source_spec: str, declination_deg: float = 0.0, stale_after_s: float = STALE_AFTER_S,
+-                 verified_devices_path: str | None = None, target_config: TargetConfig | None = None):
++                 verified_devices_path: str | None = None, target_config: TargetConfig | None = None,
++                 core_config=None):
+         self.lock = threading.RLock()
+         self.stale_after_s = float(stale_after_s)
+         self.source_spec = source_spec
+@@ -89,7 +90,7 @@ class Hub:
+         self._serial_token = object()
+         self.source_emit = functools.partial(self.emit, _channel=self._serial_token)
+         self.verified_uids, self.verified_info = load_verified_devices(verified_devices_path)
+-        self.core = CoreAdapter(declination_deg)
++        self.core = CoreAdapter(declination_deg, config=core_config)
+         self.history = collections.deque(maxlen=HISTORY_LEN)
+         self.seq = 0
+         self.latest = None
+@@ -337,6 +338,12 @@ class Hub:
+     def apply_calibration(self, d, backend):
+         self.core.set_calibration(d, backend)
+ 
++    def apply_dronecan_hardiron_calibrated(self, dc_cfg: dict | None, n_samples: int = 0):
++        """Mark rotate-360 hard-iron as heading_core-calibrated (identity; offsets already in mag_uT)."""
++        from .dronecan_mag import level_only_calibration_dict
++        self.apply_calibration(level_only_calibration_dict(dc_cfg, n_samples=n_samples), "dronecan-hard-iron")
++
++
+     def wizard_status(self):
+         w = self.wizard
+         return {"collecting": w["collecting"], "n": len(w["samples"]), "target": w["target"],
+diff --git a/config/dronecan_mag.json b/config/dronecan_mag.json
+index 29b4c67..553abc5 100644
+--- a/config/dronecan_mag.json
++++ b/config/dronecan_mag.json
+@@ -1,10 +1,14 @@
+ {
+-  "hard_iron_uT": [0.0, 0.0, 0.0],
++  "hard_iron_uT": [
++    0.0,
++    0.0,
++    0.0
++  ],
+   "declination_deg": -0.14,
+   "expected_field_uT": 43.451,
+   "expected_field_nT": 43451,
+   "expected_field_source": "WMM-2025 via pygeomag 1.1.0 at Pune 18.5204N, 73.8567E, height 0 m WGS84, 2026-12-06 (decimal year 2026.9288). F=43451 nT (43.451 uT), D=-0.14 deg (east-positive), I=27.16 deg. Model released 2024-11-13, valid 2025.0-2030.0. Chulliat et al. 2025, NOAA NCEI / BGS, doi:10.25923/prbc-s316. Core-field model estimate, not a local survey.",
+-  "field_tolerance_frac": 0.20,
++  "field_tolerance_frac": 0.2,
+   "stale_after_s": 2.0,
+   "location": {
+     "name": "Pune, India",
+@@ -13,5 +17,7 @@
+     "alt_m": 0.0,
+     "date": "2026-12-06",
+     "model": "WMM-2025"
+-  }
++  },
++  "expected_dip_deg": 27.16,
++  "hard_iron_calibrated": false
+ }

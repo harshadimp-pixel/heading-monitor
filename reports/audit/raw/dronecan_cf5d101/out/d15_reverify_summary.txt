@@ -1,0 +1,20 @@
+D15 re-verify summary
+uncal factor=0.4 field=43.451 I=27.16
+  A_cal_inrange_perfectZ: q=0.7 >0.3? True inst='+10° → go LEFT' cal=True B=43.451 warns=['NO_ACCEL'] dbg={'field_ref_uT': 43.451, 'dip_deg': 27.16, 'tilt_deg': 0.0, 'noise_deg': 0.0}
+  B_uncal_inrange_perfectZ: q=0.27999999999999997 >0.3? False inst='direction unreliable' cal=False B=43.451 warns=['NOT_CALIBRATED', 'NO_ACCEL'] dbg={'field_ref_uT': 43.451, 'dip_deg': 27.16, 'tilt_deg': 0.0, 'noise_deg': 0.0}
+  C_cal_outrange_10uT: q=0.025602354390757885 >0.3? False inst='direction unreliable' cal=True B=10.0 warns=['NO_ACCEL', 'FIELD_MAGNITUDE_OUT_OF_RANGE'] dbg={'field_ref_uT': 43.451, 'dip_deg': 27.160000000000004, 'tilt_deg': 0.0, 'noise_deg': 0.0}
+  D_cal_after_level_yaw360_Zbias: q=0.014712454398722537 >0.3? False inst='direction unreliable' cal=True B=38.60278385743672 warns=['NO_ACCEL', 'DIP_ANGLE_ANOMALY'] dbg={'field_ref_uT': 43.451, 'dip_deg': -0.05682053372926381, 'tilt_deg': 0.0, 'noise_deg': 0.0}
+  E_uncal_after_level_yaw360_Zbias: q=0.005884981759489015 >0.3? False inst='direction unreliable' cal=False B=38.60278385743672 warns=['NOT_CALIBRATED', 'NO_ACCEL', 'DIP_ANGLE_ANOMALY'] dbg={'field_ref_uT': 43.451, 'dip_deg': -0.05682053372926381, 'tilt_deg': 0.0, 'noise_deg': 0.0}
+  F_cal_after_true_offsets: q=0.7 >0.3? True inst='+10° → go LEFT' cal=True B=43.451 warns=['NO_ACCEL'] dbg={'field_ref_uT': 43.451, 'dip_deg': 27.16, 'tilt_deg': 0.0, 'noise_deg': 0.0}
+  G_cal_perfectXY_Zzero: q=0.014896320964415415 >0.3? False inst='direction unreliable' cal=True B=38.65988726340406 warns=['NO_ACCEL', 'DIP_ANGLE_ANOMALY'] dbg={'field_ref_uT': 43.451, 'dip_deg': 0.0, 'tilt_deg': 0.0, 'noise_deg': 0.0}
+level-yaw recovered off=[12.047736235728273, -7.558409878562863, 23.87265975427834] err=[0.0477362357282729, -0.058409878562862616, 19.87265975427834] corr=[38.02482047184996, -6.6548090935362225, -0.03828258278922192] norm=38.603
+cross-source pairs:
+  sim 50uT_x: q 0.35 -> 0.35 unchanged=True cfg_unchanged=True err=None/None
+  ingest 50uT_x: q 0.35 -> 0.35 unchanged=True cfg_unchanged=True err=None/None
+  replay:x 50uT_x: q 0.35 -> 0.35 unchanged=True cfg_unchanged=True err=None/None
+  sim 50uT_x_accel: q 0.5 -> 0.5 unchanged=True cfg_unchanged=True err=None/None
+  ingest 50uT_x_accel: q 0.5 -> 0.5 unchanged=True cfg_unchanged=True err=None/None
+  replay:x 50uT_x_accel: q 0.5 -> 0.5 unchanged=True cfg_unchanged=True err=None/None
+  sim pune_noaccel: q 0.1985840120216179 -> 0.1985840120216179 unchanged=True cfg_unchanged=True err=None/None
+  ingest pune_noaccel: q 0.1985840120216179 -> 0.1985840120216179 unchanged=True cfg_unchanged=True err=None/None
+  replay:x pune_noaccel: q 0.1985840120216179 -> 0.1985840120216179 unchanged=True cfg_unchanged=True err=None/None

@@ -1,0 +1,822 @@
+{
+  "constants": {
+    "UNCALIBRATED_QUALITY_FACTOR": 0.4,
+    "PUNE_FIELD_UT": 43.451,
+    "PUNE_INCLINATION_DEG": 27.16,
+    "NOMINAL_FIELD_UT": 50.0,
+    "quality_min": 0.3
+  },
+  "make_core_config": {
+    "expected_field_uT": 43.451,
+    "expected_dip_deg": 27.16,
+    "uncalibrated_quality_factor": 0.4,
+    "no_accel_quality_factor": 0.7,
+    "field_tolerance_frac": 0.15,
+    "dip_tolerance_deg": 5.0
+  },
+  "dronecan_cases": [
+    {
+      "label": "A_cal_inrange_perfectZ",
+      "quality": 0.7,
+      "heading_deg": 10.0,
+      "field_uT": 43.451,
+      "calibrated": true,
+      "warnings": [
+        "NO_ACCEL"
+      ],
+      "instruction": "+10\u00b0 \u2192 go LEFT",
+      "above_min": true,
+      "debug": {
+        "field_ref_uT": 43.451,
+        "dip_deg": 27.16,
+        "tilt_deg": 0.0,
+        "noise_deg": 0.0
+      }
+    },
+    {
+      "label": "B_uncal_inrange_perfectZ",
+      "quality": 0.27999999999999997,
+      "heading_deg": 10.0,
+      "field_uT": 43.451,
+      "calibrated": false,
+      "warnings": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "instruction": "direction unreliable",
+      "above_min": false,
+      "debug": {
+        "field_ref_uT": 43.451,
+        "dip_deg": 27.16,
+        "tilt_deg": 0.0,
+        "noise_deg": 0.0
+      }
+    },
+    {
+      "label": "C_cal_outrange_10uT",
+      "quality": 0.025602354390757885,
+      "heading_deg": 10.0,
+      "field_uT": 10.0,
+      "calibrated": true,
+      "warnings": [
+        "NO_ACCEL",
+        "FIELD_MAGNITUDE_OUT_OF_RANGE"
+      ],
+      "instruction": "direction unreliable",
+      "above_min": false,
+      "debug": {
+        "field_ref_uT": 43.451,
+        "dip_deg": 27.160000000000004,
+        "tilt_deg": 0.0,
+        "noise_deg": 0.0
+      }
+    },
+    {
+      "label": "D_cal_after_level_yaw360_Zbias",
+      "quality": 0.014712454398722537,
+      "heading_deg": 9.92692609388335,
+      "field_uT": 38.60278385743672,
+      "calibrated": true,
+      "warnings": [
+        "NO_ACCEL",
+        "DIP_ANGLE_ANOMALY"
+      ],
+      "instruction": "direction unreliable",
+      "above_min": false,
+      "debug": {
+        "field_ref_uT": 43.451,
+        "dip_deg": -0.05682053372926381,
+        "tilt_deg": 0.0,
+        "noise_deg": 0.0
+      }
+    },
+    {
+      "label": "E_uncal_after_level_yaw360_Zbias",
+      "quality": 0.005884981759489015,
+      "heading_deg": 9.92692609388335,
+      "field_uT": 38.60278385743672,
+      "calibrated": false,
+      "warnings": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL",
+        "DIP_ANGLE_ANOMALY"
+      ],
+      "instruction": "direction unreliable",
+      "above_min": false,
+      "debug": {
+        "field_ref_uT": 43.451,
+        "dip_deg": -0.05682053372926381,
+        "tilt_deg": 0.0,
+        "noise_deg": 0.0
+      }
+    },
+    {
+      "label": "F_cal_after_true_offsets",
+      "quality": 0.7,
+      "heading_deg": 10.0,
+      "field_uT": 43.451,
+      "calibrated": true,
+      "warnings": [
+        "NO_ACCEL"
+      ],
+      "instruction": "+10\u00b0 \u2192 go LEFT",
+      "above_min": true,
+      "debug": {
+        "field_ref_uT": 43.451,
+        "dip_deg": 27.16,
+        "tilt_deg": 0.0,
+        "noise_deg": 0.0
+      }
+    },
+    {
+      "label": "G_cal_perfectXY_Zzero",
+      "quality": 0.014896320964415415,
+      "heading_deg": 10.0,
+      "field_uT": 38.65988726340406,
+      "calibrated": true,
+      "warnings": [
+        "NO_ACCEL",
+        "DIP_ANGLE_ANOMALY"
+      ],
+      "instruction": "direction unreliable",
+      "above_min": false,
+      "debug": {
+        "field_ref_uT": 43.451,
+        "dip_deg": 0.0,
+        "tilt_deg": 0.0,
+        "noise_deg": 0.0
+      }
+    }
+  ],
+  "level_yaw_offsets": {
+    "true_off": [
+      12.0,
+      -7.5,
+      4.0
+    ],
+    "recovered": [
+      12.047736235728273,
+      -7.558409878562863,
+      23.87265975427834
+    ],
+    "error": [
+      0.0477362357282729,
+      -0.058409878562862616,
+      19.87265975427834
+    ],
+    "Bv": 19.83437717148912,
+    "corrected_sample": [
+      38.02482047184996,
+      -6.6548090935362225,
+      -0.03828258278922192
+    ],
+    "corrected_norm": 38.60278385743672,
+    "perfect_corr": [
+      38.07255670757823,
+      -6.713218972099085,
+      19.83437717148912
+    ]
+  },
+  "dip_uncal_north": {
+    "quality": 0.27999999999999997,
+    "warnings": [
+      "NOT_CALIBRATED",
+      "NO_ACCEL"
+    ],
+    "debug": {
+      "dip_deg": 27.16,
+      "field_ref_uT": 43.451,
+      "horizontal_uT": 38.65988726340406
+    },
+    "expected_I": 27.16,
+    "Bz": 19.83437717148912
+  },
+  "overclaim_a": {
+    "shipped_hard_iron_calibrated": false,
+    "shipped_offsets": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "missing_file_flag": false,
+    "empty_object_flag": false,
+    "empty_object_offsets": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "malformed": "JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+    "zeros_no_flag": {
+      "flag": false,
+      "offsets": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "zeros_flag_true": {
+      "flag": true,
+      "offsets": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "zeros_flag_true_would_apply": true,
+    "has_cal_timestamp": false,
+    "config_keys_default": [
+      "hard_iron_uT",
+      "declination_deg",
+      "expected_field_uT",
+      "expected_field_nT",
+      "expected_dip_deg",
+      "expected_field_source",
+      "field_tolerance_frac",
+      "stale_after_s",
+      "hard_iron_calibrated",
+      "location"
+    ],
+    "shipped_keys": [
+      "hard_iron_uT",
+      "declination_deg",
+      "expected_field_uT",
+      "expected_field_nT",
+      "expected_dip_deg",
+      "expected_field_source",
+      "field_tolerance_frac",
+      "stale_after_s",
+      "hard_iron_calibrated",
+      "location",
+      "_path"
+    ],
+    "notes": "hard_iron_calibrated is a bare boolean; no calibrated_at, no location/field fingerprint on the offsets."
+  },
+  "cross_source": [
+    {
+      "tree": "wt_dronecan_qa",
+      "source_spec": "sim",
+      "quality": 0.35,
+      "heading_deg": 0.0,
+      "field_uT": 50.0,
+      "calibrated": false,
+      "warnings": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "core_expected_field": null,
+      "core_expected_dip": null,
+      "core_uncal_factor": null,
+      "tag": "39a9e47",
+      "mag_name": "50uT_x"
+    },
+    {
+      "tree": "wt_dronecan_qa",
+      "source_spec": "sim",
+      "quality": 0.5,
+      "heading_deg": 0.0,
+      "field_uT": 50.0,
+      "calibrated": false,
+      "warnings": [
+        "NOT_CALIBRATED"
+      ],
+      "core_expected_field": null,
+      "core_expected_dip": null,
+      "core_uncal_factor": null,
+      "tag": "39a9e47",
+      "mag_name": "50uT_x_accel"
+    },
+    {
+      "tree": "wt_dronecan_qa",
+      "source_spec": "sim",
+      "quality": 0.1985840120216179,
+      "heading_deg": 10.0,
+      "field_uT": 43.451,
+      "calibrated": false,
+      "warnings": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "core_expected_field": null,
+      "core_expected_dip": null,
+      "core_uncal_factor": null,
+      "tag": "39a9e47",
+      "mag_name": "pune_noaccel"
+    },
+    {
+      "tree": "wt_dronecan_qa",
+      "source_spec": "ingest",
+      "quality": 0.35,
+      "heading_deg": 0.0,
+      "field_uT": 50.0,
+      "calibrated": false,
+      "warnings": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "core_expected_field": null,
+      "core_expected_dip": null,
+      "core_uncal_factor": null,
+      "tag": "39a9e47",
+      "mag_name": "50uT_x"
+    },
+    {
+      "tree": "wt_dronecan_qa",
+      "source_spec": "ingest",
+      "quality": 0.5,
+      "heading_deg": 0.0,
+      "field_uT": 50.0,
+      "calibrated": false,
+      "warnings": [
+        "NOT_CALIBRATED"
+      ],
+      "core_expected_field": null,
+      "core_expected_dip": null,
+      "core_uncal_factor": null,
+      "tag": "39a9e47",
+      "mag_name": "50uT_x_accel"
+    },
+    {
+      "tree": "wt_dronecan_qa",
+      "source_spec": "ingest",
+      "quality": 0.1985840120216179,
+      "heading_deg": 10.0,
+      "field_uT": 43.451,
+      "calibrated": false,
+      "warnings": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "core_expected_field": null,
+      "core_expected_dip": null,
+      "core_uncal_factor": null,
+      "tag": "39a9e47",
+      "mag_name": "pune_noaccel"
+    },
+    {
+      "tree": "wt_dronecan_qa",
+      "source_spec": "replay:x",
+      "quality": 0.35,
+      "heading_deg": 0.0,
+      "field_uT": 50.0,
+      "calibrated": false,
+      "warnings": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "core_expected_field": null,
+      "core_expected_dip": null,
+      "core_uncal_factor": null,
+      "tag": "39a9e47",
+      "mag_name": "50uT_x"
+    },
+    {
+      "tree": "wt_dronecan_qa",
+      "source_spec": "replay:x",
+      "quality": 0.5,
+      "heading_deg": 0.0,
+      "field_uT": 50.0,
+      "calibrated": false,
+      "warnings": [
+        "NOT_CALIBRATED"
+      ],
+      "core_expected_field": null,
+      "core_expected_dip": null,
+      "core_uncal_factor": null,
+      "tag": "39a9e47",
+      "mag_name": "50uT_x_accel"
+    },
+    {
+      "tree": "wt_dronecan_qa",
+      "source_spec": "replay:x",
+      "quality": 0.1985840120216179,
+      "heading_deg": 10.0,
+      "field_uT": 43.451,
+      "calibrated": false,
+      "warnings": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "core_expected_field": null,
+      "core_expected_dip": null,
+      "core_uncal_factor": null,
+      "tag": "39a9e47",
+      "mag_name": "pune_noaccel"
+    },
+    {
+      "tree": "clone",
+      "source_spec": "sim",
+      "quality": 0.35,
+      "heading_deg": 0.0,
+      "field_uT": 50.0,
+      "calibrated": false,
+      "warnings": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "core_expected_field": null,
+      "core_expected_dip": null,
+      "core_uncal_factor": null,
+      "tag": "cf5d101",
+      "mag_name": "50uT_x"
+    },
+    {
+      "tree": "clone",
+      "source_spec": "sim",
+      "quality": 0.5,
+      "heading_deg": 0.0,
+      "field_uT": 50.0,
+      "calibrated": false,
+      "warnings": [
+        "NOT_CALIBRATED"
+      ],
+      "core_expected_field": null,
+      "core_expected_dip": null,
+      "core_uncal_factor": null,
+      "tag": "cf5d101",
+      "mag_name": "50uT_x_accel"
+    },
+    {
+      "tree": "clone",
+      "source_spec": "sim",
+      "quality": 0.1985840120216179,
+      "heading_deg": 10.0,
+      "field_uT": 43.451,
+      "calibrated": false,
+      "warnings": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "core_expected_field": null,
+      "core_expected_dip": null,
+      "core_uncal_factor": null,
+      "tag": "cf5d101",
+      "mag_name": "pune_noaccel"
+    },
+    {
+      "tree": "clone",
+      "source_spec": "ingest",
+      "quality": 0.35,
+      "heading_deg": 0.0,
+      "field_uT": 50.0,
+      "calibrated": false,
+      "warnings": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "core_expected_field": null,
+      "core_expected_dip": null,
+      "core_uncal_factor": null,
+      "tag": "cf5d101",
+      "mag_name": "50uT_x"
+    },
+    {
+      "tree": "clone",
+      "source_spec": "ingest",
+      "quality": 0.5,
+      "heading_deg": 0.0,
+      "field_uT": 50.0,
+      "calibrated": false,
+      "warnings": [
+        "NOT_CALIBRATED"
+      ],
+      "core_expected_field": null,
+      "core_expected_dip": null,
+      "core_uncal_factor": null,
+      "tag": "cf5d101",
+      "mag_name": "50uT_x_accel"
+    },
+    {
+      "tree": "clone",
+      "source_spec": "ingest",
+      "quality": 0.1985840120216179,
+      "heading_deg": 10.0,
+      "field_uT": 43.451,
+      "calibrated": false,
+      "warnings": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "core_expected_field": null,
+      "core_expected_dip": null,
+      "core_uncal_factor": null,
+      "tag": "cf5d101",
+      "mag_name": "pune_noaccel"
+    },
+    {
+      "tree": "clone",
+      "source_spec": "replay:x",
+      "quality": 0.35,
+      "heading_deg": 0.0,
+      "field_uT": 50.0,
+      "calibrated": false,
+      "warnings": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "core_expected_field": null,
+      "core_expected_dip": null,
+      "core_uncal_factor": null,
+      "tag": "cf5d101",
+      "mag_name": "50uT_x"
+    },
+    {
+      "tree": "clone",
+      "source_spec": "replay:x",
+      "quality": 0.5,
+      "heading_deg": 0.0,
+      "field_uT": 50.0,
+      "calibrated": false,
+      "warnings": [
+        "NOT_CALIBRATED"
+      ],
+      "core_expected_field": null,
+      "core_expected_dip": null,
+      "core_uncal_factor": null,
+      "tag": "cf5d101",
+      "mag_name": "50uT_x_accel"
+    },
+    {
+      "tree": "clone",
+      "source_spec": "replay:x",
+      "quality": 0.1985840120216179,
+      "heading_deg": 10.0,
+      "field_uT": 43.451,
+      "calibrated": false,
+      "warnings": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "core_expected_field": null,
+      "core_expected_dip": null,
+      "core_uncal_factor": null,
+      "tag": "cf5d101",
+      "mag_name": "pune_noaccel"
+    }
+  ],
+  "cross_pairs": [
+    {
+      "mag_name": "50uT_x",
+      "source_spec": "sim",
+      "quality_old": 0.35,
+      "quality_new": 0.35,
+      "heading_old": 0.0,
+      "heading_new": 0.0,
+      "cfg_old": {
+        "core_expected_field": null,
+        "core_expected_dip": null,
+        "core_uncal_factor": null
+      },
+      "cfg_new": {
+        "core_expected_field": null,
+        "core_expected_dip": null,
+        "core_uncal_factor": null
+      },
+      "quality_unchanged": true,
+      "config_unchanged": true,
+      "warnings_old": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "warnings_new": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "error_old": null,
+      "error_new": null
+    },
+    {
+      "mag_name": "50uT_x",
+      "source_spec": "ingest",
+      "quality_old": 0.35,
+      "quality_new": 0.35,
+      "heading_old": 0.0,
+      "heading_new": 0.0,
+      "cfg_old": {
+        "core_expected_field": null,
+        "core_expected_dip": null,
+        "core_uncal_factor": null
+      },
+      "cfg_new": {
+        "core_expected_field": null,
+        "core_expected_dip": null,
+        "core_uncal_factor": null
+      },
+      "quality_unchanged": true,
+      "config_unchanged": true,
+      "warnings_old": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "warnings_new": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "error_old": null,
+      "error_new": null
+    },
+    {
+      "mag_name": "50uT_x",
+      "source_spec": "replay:x",
+      "quality_old": 0.35,
+      "quality_new": 0.35,
+      "heading_old": 0.0,
+      "heading_new": 0.0,
+      "cfg_old": {
+        "core_expected_field": null,
+        "core_expected_dip": null,
+        "core_uncal_factor": null
+      },
+      "cfg_new": {
+        "core_expected_field": null,
+        "core_expected_dip": null,
+        "core_uncal_factor": null
+      },
+      "quality_unchanged": true,
+      "config_unchanged": true,
+      "warnings_old": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "warnings_new": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "error_old": null,
+      "error_new": null
+    },
+    {
+      "mag_name": "50uT_x_accel",
+      "source_spec": "sim",
+      "quality_old": 0.5,
+      "quality_new": 0.5,
+      "heading_old": 0.0,
+      "heading_new": 0.0,
+      "cfg_old": {
+        "core_expected_field": null,
+        "core_expected_dip": null,
+        "core_uncal_factor": null
+      },
+      "cfg_new": {
+        "core_expected_field": null,
+        "core_expected_dip": null,
+        "core_uncal_factor": null
+      },
+      "quality_unchanged": true,
+      "config_unchanged": true,
+      "warnings_old": [
+        "NOT_CALIBRATED"
+      ],
+      "warnings_new": [
+        "NOT_CALIBRATED"
+      ],
+      "error_old": null,
+      "error_new": null
+    },
+    {
+      "mag_name": "50uT_x_accel",
+      "source_spec": "ingest",
+      "quality_old": 0.5,
+      "quality_new": 0.5,
+      "heading_old": 0.0,
+      "heading_new": 0.0,
+      "cfg_old": {
+        "core_expected_field": null,
+        "core_expected_dip": null,
+        "core_uncal_factor": null
+      },
+      "cfg_new": {
+        "core_expected_field": null,
+        "core_expected_dip": null,
+        "core_uncal_factor": null
+      },
+      "quality_unchanged": true,
+      "config_unchanged": true,
+      "warnings_old": [
+        "NOT_CALIBRATED"
+      ],
+      "warnings_new": [
+        "NOT_CALIBRATED"
+      ],
+      "error_old": null,
+      "error_new": null
+    },
+    {
+      "mag_name": "50uT_x_accel",
+      "source_spec": "replay:x",
+      "quality_old": 0.5,
+      "quality_new": 0.5,
+      "heading_old": 0.0,
+      "heading_new": 0.0,
+      "cfg_old": {
+        "core_expected_field": null,
+        "core_expected_dip": null,
+        "core_uncal_factor": null
+      },
+      "cfg_new": {
+        "core_expected_field": null,
+        "core_expected_dip": null,
+        "core_uncal_factor": null
+      },
+      "quality_unchanged": true,
+      "config_unchanged": true,
+      "warnings_old": [
+        "NOT_CALIBRATED"
+      ],
+      "warnings_new": [
+        "NOT_CALIBRATED"
+      ],
+      "error_old": null,
+      "error_new": null
+    },
+    {
+      "mag_name": "pune_noaccel",
+      "source_spec": "sim",
+      "quality_old": 0.1985840120216179,
+      "quality_new": 0.1985840120216179,
+      "heading_old": 10.0,
+      "heading_new": 10.0,
+      "cfg_old": {
+        "core_expected_field": null,
+        "core_expected_dip": null,
+        "core_uncal_factor": null
+      },
+      "cfg_new": {
+        "core_expected_field": null,
+        "core_expected_dip": null,
+        "core_uncal_factor": null
+      },
+      "quality_unchanged": true,
+      "config_unchanged": true,
+      "warnings_old": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "warnings_new": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "error_old": null,
+      "error_new": null
+    },
+    {
+      "mag_name": "pune_noaccel",
+      "source_spec": "ingest",
+      "quality_old": 0.1985840120216179,
+      "quality_new": 0.1985840120216179,
+      "heading_old": 10.0,
+      "heading_new": 10.0,
+      "cfg_old": {
+        "core_expected_field": null,
+        "core_expected_dip": null,
+        "core_uncal_factor": null
+      },
+      "cfg_new": {
+        "core_expected_field": null,
+        "core_expected_dip": null,
+        "core_uncal_factor": null
+      },
+      "quality_unchanged": true,
+      "config_unchanged": true,
+      "warnings_old": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "warnings_new": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "error_old": null,
+      "error_new": null
+    },
+    {
+      "mag_name": "pune_noaccel",
+      "source_spec": "replay:x",
+      "quality_old": 0.1985840120216179,
+      "quality_new": 0.1985840120216179,
+      "heading_old": 10.0,
+      "heading_new": 10.0,
+      "cfg_old": {
+        "core_expected_field": null,
+        "core_expected_dip": null,
+        "core_uncal_factor": null
+      },
+      "cfg_new": {
+        "core_expected_field": null,
+        "core_expected_dip": null,
+        "core_uncal_factor": null
+      },
+      "quality_unchanged": true,
+      "config_unchanged": true,
+      "warnings_old": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "warnings_new": [
+        "NOT_CALIBRATED",
+        "NO_ACCEL"
+      ],
+      "error_old": null,
+      "error_new": null
+    }
+  ]
+}

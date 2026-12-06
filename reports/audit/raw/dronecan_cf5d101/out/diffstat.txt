@@ -1,0 +1,11 @@
+ TEAM_TRACKER.md                       |   9 +--
+ app/README.md                         |  50 ++++++++++----
+ app/__main__.py                       |  24 +++++--
+ app/core_adapter.py                   |  13 +++-
+ app/dronecan_mag.py                   |  57 +++++++++++++++-
+ app/dronecan_source.py                |  60 +++++++++++++++--
+ app/hub.py                            |  11 ++-
+ app/server.py                         |   1 +
+ app/tests/test_app_dronecan_source.py | 123 ++++++++++++++++++++++++++++++++++
+ config/dronecan_mag.json              |  12 +++-
+ 10 files changed, 320 insertions(+), 40 deletions(-)

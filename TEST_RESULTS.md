@@ -6,6 +6,22 @@ Every result carries an evidence label. Maintained by the Testing & Technical Au
 Environment: Linux box. Private venvs (under /workspace/audit, never /tmp/hm-venv) built from `requirements.txt` plus pyserial 3.5: Python 3.13.5 (numpy 2.5.5), 3.12.16 (numpy 2.5.5) and 3.10.22 (numpy 2.2.6), all with pytest 9.2.0 and jsonschema 4.26.0. Google Chrome 156.0.8078.47 headless with a fresh temporary profile and private per-launch TMPDIR; Node.
 Code: fresh `git clone`s or clean `git archive <sha>` exports (never the shared working tree), plus T6 `tests/` as committed with this file. Latest run by T6 on 2026-11-27, 11:54–12:17 IST (v5 final, fresh clones of 03fc993 and b1a2153).
 
+## D15/D16 re-verification (feat-dronecan-source @ cf5d101): 2026-12-06, ~16:50–17:04 IST (Asia/Calcutta)
+
+- Label: [SIMULATED]. SHA under test: `cf5d10132a0c6d70644188f5a7a0e5e3bcaf87b5` (parent `39a9e47`; one commit, `[ui] D15/D16: DroneCAN quality threshold and clean SLCAN open errors`). Fresh clone `/workspace/audit/dronecan_cf5d101/clone` detached at cf5d101; local verdict branch `dronecan-qa3` in `/workspace/audit/wt_dronecan_qa3`. Shared tree, `/workspace/wt_dronecan` and `/workspace/wt_target` were not modified; nothing was pushed.
+- Environment: system Python 3.13.5 (pytest, numpy; no pyserial, no dronecan); read-only dev venv `/workspace/venvs/hm-dronecan` (dronecan 1.0.27, pyserial 3.5); private venv `/workspace/audit/venv_dronecan_c6fae2b` (Python 3.13.5, pytest 9.2.0, numpy 2.5.5, jsonschema 4.26.0, pyserial 3.5, dronecan 1.0.27). Private TMPDIR; ephemeral ports (never 8080).
+- Full suite, system Python: **669 passed, 54 skipped, 0 failed** in 145 s. Matches the developer's claim. The extra 10 skips vs 44 are missing pyserial (5), missing dronecan (3, including D16), and firmware_bridge serial (2). See `reports/audit/raw/dronecan_cf5d101/out/skip_explanation.txt`.
+- Full suite, private venv: **739 passed, 44 skipped, 0 failed** in 217 s (1 DeprecationWarning from D16 fork).
+- Full suite, dev venv (read-only): **739 passed, 44 skipped, 0 failed** in 227 s.
+- `tests/test_t6_*.py` (private venv): **174 passed**, 0 skipped, 0 failed in 110 s.
+- D8 tests (`tests/test_t6_d8_*.py` + `app/tests/test_app_d8_*.py`): **93 passed**, 0 failed in 68 s.
+- `app/tests` system: 166 passed, 6 skipped; private and dev venvs: 172 passed.
+- No regression against **735/44/0 at 39a9e47**: the venv suite gained 4 passed tests (3 D15 + 1 D16). Logs: `reports/audit/raw/dronecan_cf5d101/out/pytest_*.log`.
+- Independent quality measurements (`scripts/d15_reverify.py`): see the re-verification section in `reports/audit/dronecan_source_audit.md`. Calibrated + in-range + perfect Z: q=0.70, instruction "+10° → go LEFT". Uncalibrated in-range: q=0.28, "direction unreliable". Calibrated out-of-range (10 µT): q=0.0256, "direction unreliable". After a realistic level yaw-360 min/max: q=0.0147, DIP_ANGLE_ANOMALY, "direction unreliable" (D18).
+- D16 CLI (private venv, ephemeral ports 42023 and 57217): missing `/dev/ttyACM_DOES_NOT_EXIST_D16` and `can99` both produced one clean `failed to open DroneCAN interface` ERROR, no Traceback or SerialException, API `sensor_status=FAULT`. Filter narrowness checks all passed.
+- gitleaks 8.28.0 on `39a9e47..cf5d101`: no leaks (1 commit, ~16.57 KB). 10 files, +320/−40.
+- D15 CLOSED (virtual scope) for the original 50 µT / uncalibrated-factor mechanism. D16 CLOSED (virtual scope). D18 MAJOR OPEN (level rotate-360 + expected_dip). Feature verdict: **FAIL (virtual scope), pending independent Codex re-verification**. The project-level ceiling is unchanged; nothing is hardware-verified.
+
 ## D17 fix (claims-scanner self-hit) + correction of the 707/44/0 figure: 2026-12-06, ~16:22–16:28 IST (Asia/Calcutta)
 
 **Correction:** the target-heading audit figure of **707 passed / 44 skipped / 0 failed** was measured for `4e1d089` *before* the evidence commit `f626fc1` added `reports/audit/raw/target_4e1d089/claims_grep*.txt`. Those files quote the hardware-tag and navigation keywords, so from `f626fc1` onwards (including `c6fae2b` / `76a0226`) `tests/test_t6_claims.py` Q1a and Q1b failed on that self-scan. That was T6 defect **D17** (MINOR), not a product regression.

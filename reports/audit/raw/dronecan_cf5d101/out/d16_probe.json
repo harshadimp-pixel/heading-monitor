@@ -1,0 +1,221 @@
+{
+  "narrowness": {
+    "captured": [
+      "serial.serialposix|write failed on /dev/ttyACM0",
+      "app.dronecan_source|could not open port /dev/ttyACM_DOES_NOT_EXIST_D16",
+      "dronecan.driver.slcan|could not open port /dev/ttyACM_DOES_NOT_EXIST_D16",
+      "app.hub|unexpected hub failure"
+    ],
+    "dropped_could_not_open_serial": true,
+    "dropped_io_process_failed": true,
+    "kept_serial_write_failed": true,
+    "kept_app_logger_could_not_open": true,
+    "kept_dronecan_without_exc_info": true,
+    "kept_unrelated_hub": true,
+    "narrow": true
+  },
+  "missing_slcan": {
+    "tag": "missing_slcan",
+    "iface": "/dev/ttyACM_DOES_NOT_EXIST_D16",
+    "port": 42023,
+    "pid": 524032,
+    "returncode": 0,
+    "elapsed_s": 2.8602517409999564,
+    "log_path": "/workspace/audit/dronecan_cf5d101/out/d16_cli_missing_slcan.log",
+    "n_lines": 7,
+    "has_traceback": false,
+    "has_serialexception": false,
+    "fault_lines": [
+      "2026-12-06 17:03:52,866 ERROR app.dronecan_source: failed to open DroneCAN interface '/dev/ttyACM_DOES_NOT_EXIST_D16': [Errno 2] could not open port /dev/ttyACM_DOES_NOT_EXIST_D16: [Errno 2] No such file or directory: '/dev/ttyACM_DOES_NOT_EXIST_D16'"
+    ],
+    "n_fault_lines": 1,
+    "status": {
+      "server_time_ms": 1796556832952.8914,
+      "source_spec": "dronecan:/dev/ttyACM_DOES_NOT_EXIST_D16",
+      "source_status": {
+        "transport": "dronecan",
+        "state": "fault",
+        "backend": "pydronecan 1.0.27",
+        "detail": "failed to open DroneCAN interface '/dev/ttyACM_DOES_NOT_EXIST_D16': [Errno 2] could not open port /dev/ttyACM_DOES_NOT_EXIST_D16: [Errno 2] No such file or directory: '/dev/ttyACM_DOES_NOT_EXIST_D16'",
+        "iface": "/dev/ttyACM_DOES_NOT_EXIST_D16",
+        "bitrate": 1000000,
+        "node_filter": null,
+        "level_only": true,
+        "heading_mode": "LEVEL-ONLY"
+      },
+      "verified_devices": {
+        "path": "/workspace/audit/dronecan_cf5d101/clone/config/verified_devices.json",
+        "exists": true,
+        "count": 0,
+        "error": null,
+        "loader": "firmware_bridge.identity.load_allowlist"
+      },
+      "latest_sample_source": null,
+      "last_sample_age_s": null,
+      "stale_after_s": 2.0,
+      "rate_hz": 0.0,
+      "sensor_status": "FAULT",
+      "sensor_status_reason": "failed to open DroneCAN interface '/dev/ttyACM_DOES_NOT_EXIST_D16': [Errno 2] could not open port /dev/ttyACM_DOES_NOT_EXIST_D16: [Errno 2] No such file or directory: '/dev/ttyACM_DOES_NOT_EXIST_D16'",
+      "core": {
+        "heading_core_importable": true,
+        "estimator_backend": "none",
+        "calibration_backend": null,
+        "declination_deg": -0.14,
+        "expected_field_uT": 43.451,
+        "expected_dip_deg": 27.16
+      },
+      "calibration": {
+        "active": false,
+        "backend": null,
+        "params": null
+      },
+      "wizard": {
+        "collecting": false,
+        "n": 0,
+        "target": 300,
+        "heading_bins_covered": 0,
+        "heading_bins_total": 12,
+        "octants_covered": 0,
+        "octants_total": 8,
+        "result": null,
+        "result_backend": null,
+        "error": null
+      },
+      "recording": null,
+      "reference_deg": null,
+      "target_deg": null,
+      "target_error_deg": null,
+      "target_instruction": "unknown",
+      "target_band": null,
+      "target_lock_available": false,
+      "target_config": {
+        "green_deg": 5.0,
+        "yellow_deg": 15.0,
+        "hysteresis_deg": 1.0,
+        "quality_min": 0.3,
+        "on_target_deg": 0.5
+      },
+      "paused": false,
+      "dropout_remaining_s": 0.0,
+      "counts": {
+        "received": 0,
+        "accepted": 0,
+        "invalid": 0,
+        "dropped_by_test_control": 0,
+        "gps_invalid": 0
+      },
+      "last_error": null,
+      "gps": {
+        "status": "unknown",
+        "fix": null,
+        "num_sat": null,
+        "hdop": null,
+        "note": "GPS availability comes only from the optional sample.gps object (fix, satellites, HDOP). Absent or unknown fix is shown as Unknown. No coordinates are used, and nothing is inferred from heading."
+      }
+    },
+    "status_err": "<urlopen error [Errno 111] Connection refused>",
+    "log_excerpt": "2026-12-06 17:03:52,855 INFO root: Heading monitor UI on http://127.0.0.1:42023  (source dronecan:/dev/ttyACM_DOES_NOT_EXIST_D16)\n2026-12-06 17:03:52,862 INFO dronecan.driver.slcan: IO process started with PID 524042\n2026-12-06 17:03:52,863 INFO dronecan.driver.slcan: Could not adjust priority of the IO process: PermissionError(1, 'Operation not permitted')\n2026-12-06 17:03:52,862 INFO dronecan.driver.slcan: IO process started with PID 524042\n2026-12-06 17:03:52,863 INFO dronecan.driver.slcan: Could not adjust priority of the IO process: PermissionError(1, 'Operation not permitted')\n2026-12-06 17:03:52,866 ERROR app.dronecan_source: failed to open DroneCAN interface '/dev/ttyACM_DOES_NOT_EXIST_D16': [Errno 2] could not open port /dev/ttyACM_DOES_NOT_EXIST_D16: [Errno 2] No such file or directory: '/dev/ttyACM_DOES_NOT_EXIST_D16'\n2026-12-06 17:03:53,365 INFO dronecan.driver.slcan: Logging proxy thread is stopping\n"
+  },
+  "can99": {
+    "tag": "can99",
+    "iface": "can99",
+    "port": 57217,
+    "pid": 524067,
+    "returncode": 0,
+    "elapsed_s": 2.837603078000029,
+    "log_path": "/workspace/audit/dronecan_cf5d101/out/d16_cli_can99.log",
+    "n_lines": 2,
+    "has_traceback": false,
+    "has_serialexception": false,
+    "fault_lines": [
+      "2026-12-06 17:03:55,728 ERROR app.dronecan_source: failed to open DroneCAN interface 'can99': [Errno 97] Address family not supported by protocol"
+    ],
+    "n_fault_lines": 1,
+    "status": {
+      "server_time_ms": 1796556835804.5054,
+      "source_spec": "dronecan:can99",
+      "source_status": {
+        "transport": "dronecan",
+        "state": "fault",
+        "backend": "pydronecan 1.0.27",
+        "detail": "failed to open DroneCAN interface 'can99': [Errno 97] Address family not supported by protocol",
+        "iface": "can99",
+        "bitrate": 1000000,
+        "node_filter": null,
+        "level_only": true,
+        "heading_mode": "LEVEL-ONLY"
+      },
+      "verified_devices": {
+        "path": "/workspace/audit/dronecan_cf5d101/clone/config/verified_devices.json",
+        "exists": true,
+        "count": 0,
+        "error": null,
+        "loader": "firmware_bridge.identity.load_allowlist"
+      },
+      "latest_sample_source": null,
+      "last_sample_age_s": null,
+      "stale_after_s": 2.0,
+      "rate_hz": 0.0,
+      "sensor_status": "FAULT",
+      "sensor_status_reason": "failed to open DroneCAN interface 'can99': [Errno 97] Address family not supported by protocol",
+      "core": {
+        "heading_core_importable": true,
+        "estimator_backend": "none",
+        "calibration_backend": null,
+        "declination_deg": -0.14,
+        "expected_field_uT": 43.451,
+        "expected_dip_deg": 27.16
+      },
+      "calibration": {
+        "active": false,
+        "backend": null,
+        "params": null
+      },
+      "wizard": {
+        "collecting": false,
+        "n": 0,
+        "target": 300,
+        "heading_bins_covered": 0,
+        "heading_bins_total": 12,
+        "octants_covered": 0,
+        "octants_total": 8,
+        "result": null,
+        "result_backend": null,
+        "error": null
+      },
+      "recording": null,
+      "reference_deg": null,
+      "target_deg": null,
+      "target_error_deg": null,
+      "target_instruction": "unknown",
+      "target_band": null,
+      "target_lock_available": false,
+      "target_config": {
+        "green_deg": 5.0,
+        "yellow_deg": 15.0,
+        "hysteresis_deg": 1.0,
+        "quality_min": 0.3,
+        "on_target_deg": 0.5
+      },
+      "paused": false,
+      "dropout_remaining_s": 0.0,
+      "counts": {
+        "received": 0,
+        "accepted": 0,
+        "invalid": 0,
+        "dropped_by_test_control": 0,
+        "gps_invalid": 0
+      },
+      "last_error": null,
+      "gps": {
+        "status": "unknown",
+        "fix": null,
+        "num_sat": null,
+        "hdop": null,
+        "note": "GPS availability comes only from the optional sample.gps object (fix, satellites, HDOP). Absent or unknown fix is shown as Unknown. No coordinates are used, and nothing is inferred from heading."
+      }
+    },
+    "status_err": "<urlopen error [Errno 111] Connection refused>",
+    "log_excerpt": "2026-12-06 17:03:55,718 INFO root: Heading monitor UI on http://127.0.0.1:57217  (source dronecan:can99)\n2026-12-06 17:03:55,728 ERROR app.dronecan_source: failed to open DroneCAN interface 'can99': [Errno 97] Address family not supported by protocol\n"
+  }
+}

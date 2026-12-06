@@ -9,7 +9,10 @@
 - Evidence: `reports/audit/raw/dronecan_c6fae2b/`.
 - Labels: all results below are **[SIMULATED]** / virtual. Nothing is **[HARDWARE-VERIFIED]**. The `/workspace/hwsrc/RM3100-RM2100-Sensor-Suite-User-Manual.pdf` file is a captcha page and was not cited.
 
-## Feature verdict
+> **Re-verification (2026-12-06, ~16:50–17:04 IST, Asia/Calcutta):** SHA `cf5d10132a0c6d70644188f5a7a0e5e3bcaf87b5` (parent `39a9e47`). D15 is **CLOSED (virtual scope)** for the original 50 µT / uncalibrated-factor mechanism. D16 is **CLOSED (virtual scope)**. **D18 MAJOR** is open: the documented level rotate-360 path still cannot reach quality 0.3 once `expected_dip_deg=+27.16` is set (measured q=0.0147, `DIP_ANGLE_ANOMALY`). Current feature verdict: **FAIL (virtual scope), pending independent Codex re-verification**. Evidence: `reports/audit/raw/dronecan_cf5d101/`. Details in the re-verification section at the end of this file.
+
+
+## Feature verdict (original, at `c6fae2b`)
 
 **FAIL (virtual scope).** Item 6 is a blocking usability defect (D15, MAJOR). A rotate-360-calibrated, level, in-range DroneCAN sample with no accelerometer, at the shipped Pune WMM field of 43.451 µT, yields heading_core quality **0.1986**, which is below `quality_min` 0.3, so go-to-direction stays **"direction unreliable"**. The simple laptop magnetometer test of the target feature is therefore unusable at the user's site unless a heading_core calibration is applied or `quality_min` is lowered. LIMITATIONS 14 already warns about this, but the measured number confirms it, and rotate-360 hard-iron is **not** treated as heading_core calibration.
 
@@ -195,3 +198,130 @@ Checked against official PyDroneCAN docs:
 ## Shared tree
 
 `/workspace/heading-monitor` was `main` at `93f26d5` before and after this work. Product code in this audit was not modified. The original audit report and evidence were committed on local branch `dronecan-qa` (`76a0226`) on top of `c6fae2b`. The D17 fix and this correction live on local branch `dronecan-qa2` on top of `76a0226`. Neither branch was pushed. Shared tree remained `main` at `93f26d5`.
+
+---
+
+## Re-verification of D15/D16 at `cf5d101`
+
+- Date: 2026-12-06, about 16:50–17:04 IST (Asia/Calcutta, UTC+5:30)
+- SHA under test: `cf5d10132a0c6d70644188f5a7a0e5e3bcaf87b5` on `feat-dronecan-source`
+- Parent: `39a9e4776d7566114ecc4ebbee34bf30a5354012` (dronecan-qa2, D17 fix). One commit: `[ui] D15/D16: DroneCAN quality threshold and clean SLCAN open errors`. Not pushed.
+- Method: read-only for product code. Fresh clone `/workspace/audit/dronecan_cf5d101/clone` detached at `cf5d101`. Verdict commit on local branch `dronecan-qa3` in `/workspace/audit/wt_dronecan_qa3`. Did not touch `main` (`/workspace/heading-monitor` still `93f26d5`), `/workspace/wt_dronecan`, `/workspace/wt_target`, `/workspace/audit/wt_dronecan_qa`, or the remote. Private TMPDIR under `/workspace/audit/dronecan_cf5d101/tmp`. App instances used ephemeral ports (42023, 57217, and pytest `--port 0`; never 8080). Free tools only; no spend.
+- Environments: system Python 3.13.5 (pytest + numpy; no `dronecan`, no `pyserial`); developer venv `/workspace/venvs/hm-dronecan` used **read-only** (dronecan 1.0.27, pyserial 3.5); private venv `/workspace/audit/venv_dronecan_c6fae2b` (Python 3.13.5, pytest 9.2.0, numpy 2.5.5, jsonschema 4.26.0, pyserial 3.5, dronecan 1.0.27). Cross-source comparison used the existing 39a9e47 tree `/workspace/audit/wt_dronecan_qa` read-only.
+- Evidence: `reports/audit/raw/dronecan_cf5d101/` (pytest logs and junit, `d15_reverify.json`, D16 CLI logs, gitleaks, skip explanation, scripts).
+- Labels: all results below are **[SIMULATED]** / virtual. Nothing is **[HARDWARE-VERIFIED]**.
+
+### Feature verdict (at `cf5d101`)
+
+**FAIL (virtual scope), pending independent Codex re-verification.**
+
+D15's original mechanism is fixed, and D16 is fixed. The feature still cannot be approved: the documented laptop procedure (keep the sensor level and yaw 360°, then save) produces quality **0.0147** and leaves go-to-direction on **"direction unreliable"** (D18, MAJOR). The developer's 0.70 figure is reproduced only for a field that is actually in-range on both norm and dip, which a level min/max does not deliver. This is not an unconditional fail of the maths, and nothing has been tested on real hardware. The project-level ceiling remains "PASS (virtual scope), pending independent Codex re-verification" and is not reached for this feature while D18 is open.
+
+### Check 1 — Test counts — PASS
+
+| Environment | Result | Time | Notes |
+|---|---|---|---|
+| system Python 3.13.5 | 669 passed, 54 skipped, 0 failed | 145 s | matches the developer |
+| private venv | 739 passed, 44 skipped, 0 failed | 217 s | 1 DeprecationWarning from D16 `fork()` |
+| `/workspace/venvs/hm-dronecan` (read-only) | 739 passed, 44 skipped, 0 failed | 227 s | matches the developer |
+| `tests/test_t6_*.py` private venv | 174 passed, 0 failed | 110 s | |
+| D8 tests (`test_t6_d8_*` + `test_app_d8_*`) | 93 passed, 0 failed | 68 s | |
+| `app/tests` system / venvs | 166 passed, 6 skipped / 172 passed | ~37 s | |
+
+No regression against **735 passed / 44 skipped / 0 failed at 39a9e47**. The venv suite gained 4 passed tests: `test_d15_calibrated_in_range_quality_reaches_gate_and_gives_instruction`, `test_d15_uncalibrated_in_range_quality_stays_below_gate`, `test_d15_out_of_range_quality_stays_below_gate_even_if_calibrated`, and `test_d16_missing_slcan_port_logs_one_clean_line_without_traceback`.
+
+**54 vs 44 skips on system Python:** system Python has no `pyserial` and no `dronecan`. The extra 10 skips are dependency skips, not hidden failures: 5 pyserial (`test_t6_d8_bridge`, `test_t6_d8_provenance`, 3 in `test_app_d8_serial_provenance`), 3 dronecan `importorskip` (lines 352, 364, and 512 = D16), and 2 `firmware_bridge/tests/test_bridge_modes.py` serial imports. The other 44 are the documented sim/spec N/A keys, unchanged. Detail: `reports/audit/raw/dronecan_cf5d101/out/skip_explanation.txt`.
+
+### Check 2 — D15 quality measurements — PASS for the claimed samples; FAIL for the documented rotate-360 path (D18)
+
+`make_core_config()` at this SHA sets `expected_field_uT=43.451`, `expected_dip_deg=27.16`, `uncalibrated_quality_factor=0.4`, `no_accel_quality_factor=0.7`. Dip sign **+27.16° is north-hemisphere, field down**, the same convention as heading_core. A north-pointing Pune vector produced `debug.dip_deg=27.16` and `Bz=+19.83 µT`. A level-only stream still has no accelerometer (`NO_ACCEL` remains, factor 0.7). Dip **is used** once `expected_dip_deg` is set (at `c6fae2b` it was left `None` and `q_dip=1`).
+
+Independent measurements (`reports/audit/raw/dronecan_cf5d101/scripts/d15_reverify.py`, private venv):
+
+| Case | quality | >0.3? | instruction | warnings | notes |
+|---|---|---|---|---|---|
+| A calibrated, in-range, perfect Z (dev's 0.70 case) | **0.70** | yes | `+10° → go LEFT` | `NO_ACCEL` | matches the developer |
+| B uncalibrated, in-range, perfect Z | **0.28** | no | `direction unreliable` | `NOT_CALIBRATED`, `NO_ACCEL` | 0.4 × 0.7; correctly stays unreliable |
+| C calibrated, out of range (10 µT) | **0.0256** | no | `direction unreliable` | `NO_ACCEL`, `FIELD_MAGNITUDE_OUT_OF_RANGE` | close to the claimed 0.026 |
+| D calibrated after **realistic level yaw-360** min/max | **0.0147** | no | `direction unreliable` | `NO_ACCEL`, `DIP_ANGLE_ANOMALY` | D18; dip≈−0.06°, \|B\|≈38.60 µT |
+| E uncalibrated after the same level yaw | **0.0059** | no | `direction unreliable` | `NOT_CALIBRATED`, `NO_ACCEL`, `DIP_ANGLE_ANOMALY` | |
+| F calibrated after **true 3-axis** offsets | **0.70** | yes | `+10° → go LEFT` | `NO_ACCEL` | a genuine 3-D hard-iron does reach the gate |
+| G calibrated, perfect XY, Z forced to 0 | **0.0149** | no | `direction unreliable` | `NO_ACCEL`, `DIP_ANGLE_ANOMALY` | dip=0° |
+
+Level-yaw recovered offsets for true hard-iron `[12.0, −7.5, 4.0] µT` were `[12.05, −7.56, 23.87] µT` (Z error **+19.87 µT ≈ Bv**). After those offsets the heading stayed ≈10° (Z is unused by `atan2(−By, Bx)`), but the norm and dip used by quality are wrong.
+
+D15 as originally filed (placeholder 50 µT, so even a correct in-range Pune field scored 0.1986) is **CLOSED (virtual scope)**. The usability intent of D15 is not met for the procedure the UI still tells the user to run; that is D18.
+
+### Check 3 — Overclaim checks
+
+**(a) Identity calibration is applied only after a real saved flag — PASS, with limitation L-CAL-NO-AGE.**
+
+`finish_minmax_and_save` sets `hard_iron_calibrated=true` and writes the JSON. `load_config`: missing file → flag false; empty `{}` → flag false, offsets `[0,0,0]`; malformed JSON raises `JSONDecodeError`; all-zero offsets with no flag → flag false. The shipped `config/dronecan_mag.json` has `hard_iron_calibrated: false` and zero offsets, so a default install does **not** apply the identity calibration.
+
+A hand-edited `hard_iron_calibrated: true` with zero offsets **would** apply the identity heading_core calibration (`zeros_flag_true_would_apply=true`). There is no `calibrated_at`, age, or location/field fingerprint on the offsets. **`stale_after_s` (default 2.0) is sample freshness**, used by `DroneCANProcessor.is_stale` / the source listener; it is not a calibration-record age or a location-mismatch check. "Stale" in this config therefore does not mean a stale calibration. Filed as limitation **L-CAL-NO-AGE**, not a new defect.
+
+**(b) Is 0.70 honest given the known Z bias? — NO for the documented path; severity MAJOR (D18).**
+
+The 0.70 score in the developer's tests (and in case A) uses a perfect Pune vector whose Z is the correct Bv, plus an identity heading_core calibration that does not itself hide Z. The identity calibration is not a fake field: it only clears `NOT_CALIBRATED` after the source has already subtracted the saved min/max offsets. The dishonesty is elsewhere: LIMITATIONS 14 says "a saved rotate-360 hard-iron is counted as calibrated … so a calibrated, level, in-range stream reaches quality 0.70", and the UI still says "keep the sensor level and rotate through a full yaw" / "Laptop-side, level-only: rotate the sensor once through a full yaw turn". After that procedure the stream is **not** in-range on dip (`DIP_ANGLE_ANOMALY`, dip≈0° vs 27.16°, q=0.0147). The README does mention "A level yaw-spin min/max leaves the Z hard-iron biased; tumble the sensor for a full 3-D estimate", but that sentence does not retract the 0.70 claim for a saved rotate-360.
+
+The Z bias does not affect the level-only heading (Bx, By only). It does affect the norm (\|B\|≈38.60 vs 43.451 µT) and the dip check. Adding `expected_dip_deg=27.16` is what knocks quality well below 0.3; had dip been left unset, the same level-yaw sample would have scored about 0.45 and passed the gate. A true 3-axis / tumble calibration does reach 0.70 (case F).
+
+**(c) 0.4 factor and expected-field/dip override affect only the dronecan source — PASS.**
+
+The same samples were run on both `39a9e47` (`/workspace/audit/wt_dronecan_qa`) and `cf5d101` for `sim`, ingest (stand-in for serial-style Hub without a dronecan `core_config`), and `replay:x`:
+
+| sample | source | quality old → new | heading | core `expected_field` / `dip` / uncal factor |
+|---|---|---|---|---|
+| 50 µT X, no accel | sim, ingest, replay:x | 0.35 → 0.35 | 0° | all `None` on both commits |
+| 50 µT X, with accel | sim, ingest, replay:x | 0.50 → 0.50 | 0° | all `None` |
+| Pune, no accel | sim, ingest, replay:x | 0.1986 → 0.1986 | 10° | all `None` |
+
+Nine pairs, all `quality_unchanged` and `config_unchanged`. The Pune no-accel quality on sim/replay/serial stays 0.1986, which is the pre-D15 number: those sources still use heading_core defaults (50 µT placeholder, no expected dip, uncal factor 0.5).
+
+**(d) UI and README still disclose LEVEL-ONLY / not hardware-tested / UNVERIFIED SOURCE — PASS.**
+
+`app/static/index.html` still has the `LEVEL-ONLY (no tilt compensation)` tag, the banner "Nothing here is hardware-verified.", and the DroneCAN cal panel "has **not been hardware-tested**". `app.js` still instructs "keep the sensor level and rotate through a full yaw." README LIMITATIONS 13–14 still say degrees-only, not hardware-verified, level-only, and not hardware-tested. Live DroneCAN remains UNVERIFIED SOURCE (D8 path unchanged; samples still use `source: "hardware"` without allowlisting). No `[HARDWARE-VERIFIED]` claims were found in the diff.
+
+### Check 4 — D16 missing SLCAN port and filter scope — PASS; D16 CLOSED (virtual scope)
+
+Empirical CLI, private venv, ephemeral ports:
+
+- `--source dronecan:/dev/ttyACM_DOES_NOT_EXIST_D16` (port 42023): console has one `ERROR app.dronecan_source: failed to open DroneCAN interface '…'` line, no `Traceback`, no `SerialException`. API `sensor_status=FAULT` with the same reason. Two INFO lines about the SLCAN IO process starting / not adjusting priority are not a traceback. Log: `out/d16_cli_missing_slcan.log`.
+- `--source dronecan:can99` (port 57217): one clean ERROR (`[Errno 97] Address family not supported by protocol`), no traceback, API FAULT. Log: `out/d16_cli_can99.log`.
+
+The pytest `test_d16_missing_slcan_port_logs_one_clean_line_without_traceback` passed in both venvs.
+
+Filter narrowness (`_QuietAdapterOpenFilter`): a record is dropped only when `exc_info` is set **and** the logger name starts with `dronecan` or `serial` **and** the message contains `could not open port` or `io process failed`. Measured: matching serial and slcan exception records were dropped; a serial "write failed" exception, an `app.dronecan_source` "could not open port" exception, a matching dronecan message **without** `exc_info`, and an unrelated `app.hub` exception were all kept (`narrow=True`). The filter is installed only around `make_node` and removed after a 0.6 s drain. D16 is **CLOSED (virtual scope)**.
+
+### Check 5 — gitleaks and changed files — PASS (no leaks)
+
+gitleaks 8.28.0 on `39a9e47..cf5d101`: 1 commit, ~16.57 KB scanned, **no leaks**. Report: `out/gitleaks.txt`, `out/gitleaks_report.json` (`[]`).
+
+Files changed (10 files, +320/−40):
+
+```
+TEAM_TRACKER.md
+app/README.md
+app/__main__.py
+app/core_adapter.py
+app/dronecan_mag.py
+app/dronecan_source.py
+app/hub.py
+app/server.py
+app/tests/test_app_dronecan_source.py
+config/dronecan_mag.json
+```
+
+Product code was not modified by T6.
+
+### Defects and limitations from this re-verify
+
+- **D15** — **CLOSED (virtual scope)**. Original 50 µT / uncalibrated-factor blocker is fixed for a correctly recovered, in-range field (q=0.70, instruction shown). Owner was T5.
+- **D16** — **CLOSED (virtual scope)**. Missing SLCAN port is a clean FAULT. Owner was T5.
+- **D18** — **OPEN, MAJOR, owner T5.** The documented level rotate-360 path still cannot reach quality 0.3 because a level yaw min/max leaves Z biased by ≈Bv and the new `expected_dip_deg=+27.16` then raises `DIP_ANGLE_ANOMALY` (measured q=0.0147, instruction "direction unreliable"). The 0.70 claim does not describe that path. Suggested directions (for T5, not implemented here): do not set `expected_dip_deg` for a level-only source until a 3-D / tumble calibration exists; or estimate only X/Y offsets on a level yaw and leave Z alone; and/or stop the UI and LIMITATIONS 14 from promising 0.70 after a level rotate-360, and require a tumble before go-to-direction is enabled.
+- **L-CAL-NO-AGE** — `hard_iron_calibrated` has no timestamp, age, or location/field fingerprint; `stale_after_s` is sample freshness only; a hand-edited true flag with zero offsets would apply identity calibration.
+- Previous limitations still apply: nothing hardware-verified; no 433 mG idle log found; F11 on the serial path; L-D3; D14 SIGKILL leftover `/tmp/hm-r-*`; board orientation not applied; WMM is a model at Pune city coordinates, not a local survey.
+
+### Shared tree (after this re-verify)
+
+`/workspace/heading-monitor` was `main` at `93f26d5` before and after this work. Product code in this audit was not modified. This report and evidence are committed on local branch `dronecan-qa3` on top of `cf5d101`. The branch was not pushed.

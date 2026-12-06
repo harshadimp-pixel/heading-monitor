@@ -1,0 +1,2 @@
+2026-12-06 17:03:55,718 INFO root: Heading monitor UI on http://127.0.0.1:57217  (source dronecan:can99)
+2026-12-06 17:03:55,728 ERROR app.dronecan_source: failed to open DroneCAN interface 'can99': [Errno 97] Address family not supported by protocol

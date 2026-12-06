@@ -1,0 +1,25 @@
+System Python skip count 54 vs 44 on the private/dev venvs
+============================================================
+Measured 2026-12-06, 16:52–16:55 IST (Asia/Calcutta) at cf5d101.
+
+System Python 3.13.5: pytest/numpy present; no pyserial, no dronecan
+  (ModuleNotFoundError: No module named 'serial'; also no dronecan).
+Full suite: 669 passed, 54 skipped, 0 failed.
+
+Private venv and /workspace/venvs/hm-dronecan (read-only): 739 passed, 44 skipped, 0 failed.
+
+The extra 10 system-Python skips are dependency skips, not hidden failures:
+
+  5 pyserial:
+    tests/test_t6_d8_bridge.py:17
+    tests/test_t6_d8_provenance.py:30
+    app/tests/test_app_d8_serial_provenance.py:250  (count 3)
+  3 dronecan (importorskip), including the new D16 live-adapter test:
+    app/tests/test_app_dronecan_source.py:352
+    app/tests/test_app_dronecan_source.py:364
+    app/tests/test_app_dronecan_source.py:512  (test_d16_missing_slcan_port_...)
+  2 firmware_bridge serial:
+    firmware_bridge/tests/test_bridge_modes.py:135  (count 2)
+
+The remaining 44 skips are the documented sim/spec N/A keys (same as at 39a9e47).
+Against 735/44/0 at 39a9e47 the venv suite gained 4 passed tests (3 D15 + 1 D16) and 0 failures.

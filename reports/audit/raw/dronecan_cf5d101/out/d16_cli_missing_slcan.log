@@ -1,0 +1,7 @@
+2026-12-06 17:03:52,855 INFO root: Heading monitor UI on http://127.0.0.1:42023  (source dronecan:/dev/ttyACM_DOES_NOT_EXIST_D16)
+2026-12-06 17:03:52,862 INFO dronecan.driver.slcan: IO process started with PID 524042
+2026-12-06 17:03:52,863 INFO dronecan.driver.slcan: Could not adjust priority of the IO process: PermissionError(1, 'Operation not permitted')
+2026-12-06 17:03:52,862 INFO dronecan.driver.slcan: IO process started with PID 524042
+2026-12-06 17:03:52,863 INFO dronecan.driver.slcan: Could not adjust priority of the IO process: PermissionError(1, 'Operation not permitted')
+2026-12-06 17:03:52,866 ERROR app.dronecan_source: failed to open DroneCAN interface '/dev/ttyACM_DOES_NOT_EXIST_D16': [Errno 2] could not open port /dev/ttyACM_DOES_NOT_EXIST_D16: [Errno 2] No such file or directory: '/dev/ttyACM_DOES_NOT_EXIST_D16'
+2026-12-06 17:03:53,365 INFO dronecan.driver.slcan: Logging proxy thread is stopping

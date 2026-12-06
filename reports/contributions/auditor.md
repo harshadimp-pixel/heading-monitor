@@ -55,6 +55,10 @@ Items 1–5, 7, 8 PASS. Item 6 FAIL. **Feature verdict: FAIL (virtual scope)** b
 
 D17 (MINOR, T6) CLOSED: `tests/test_t6_claims.py` excludes `reports/audit/raw/**` and has a negative test that a claim outside `raw/` is still flagged. Correction: the 707/44/0 figure in the target-heading audit of `4e1d089` was measured before evidence commit `f626fc1`. After the fix, on `dronecan-qa2` (on top of `76a0226`, not pushed): `pytest tests/test_t6_*.py` **174 passed**; full repo **735 passed / 44 skipped / 0 failed**. Feature verdict unchanged: FAIL (virtual scope) on D15. Shared tree still `main` @ `93f26d5`.
 
+## 1g. D15/D16 re-verification (cf5d101, 2026-12-06 ~16:50–17:04 IST, Asia/Calcutta)
+
+Re-verified the UI fix at `cf5d101` on `feat-dronecan-source` in a fresh clone. Evidence: `reports/audit/raw/dronecan_cf5d101/`, re-verification section in `reports/audit/dronecan_source_audit.md`. Suite 739/44/0 (private and dev venvs) and 669/54/0 (system Python). D15 CLOSED for the original mechanism (q=0.70 / 0.28 / 0.0256 on perfect-Z samples; go-to-direction instructs when calibrated and in range). D16 CLOSED (clean missing-SLCAN console, narrowly scoped filter). D18 MAJOR opened: the documented level rotate-360 path still scores q=0.0147 (DIP_ANGLE_ANOMALY) because a level yaw min/max leaves Z biased by ≈Bv (~19.87 µT), so the new `expected_dip_deg=+27.16` gate fails. Feature verdict FAIL (virtual scope), pending independent Codex re-verification. Local branch `dronecan-qa3`; not pushed.
+
 ## 2. Tests actually executed (by T6, from clean `git archive` exports, venv from requirements.txt + pyserial, Python 3.13.5; v4 also on 3.12.16 and 3.10.22, see TEST_RESULTS.md)
 | Command | Commit | Result |
 |---|---|---|
@@ -79,6 +83,9 @@ Earlier runs (403976b, 0aaa066, 1befc7b) are listed in TEST_RESULTS.md.
 7. Process incidents caused by T6 (disclosed and repaired): D5 (HEAD detach, cherry-picked as 84fc231) and 9b808b5 (tracker row revert, fixed in 0aaa066).
 8. D15 (OPEN): go-to-direction on a mag-only DroneCAN laptop path at the Pune WMM field stays "direction unreliable" (quality 0.1986). D16 (OPEN, MINOR): SLCAN-open failures print a library traceback.
 9. D17 (CLOSED, 2026-12-06): claims scanner no longer self-scans reports/audit/raw/**.
+
+- D15 CLOSED (virtual scope) at cf5d101 for the original 50 µT / uncalibrated-factor issue; D16 CLOSED (virtual scope). D18 MAJOR OPEN: a level rotate-360 (the UI procedure) still cannot reach quality 0.3 once expected_dip_deg is set.
+- L-CAL-NO-AGE: `hard_iron_calibrated` is a bare boolean with no timestamp, age, or location/field fingerprint. `stale_after_s` is sample freshness (2 s), not calibration-record staleness. A hand-edited flag with zero offsets would apply the identity calibration.
 
 ## 4. Money spent and paid tools or services
 - Money spent: **none**.

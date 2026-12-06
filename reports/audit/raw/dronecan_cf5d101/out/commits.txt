@@ -1,0 +1,1 @@
+cf5d101 [ui] D15/D16: DroneCAN quality threshold and clean SLCAN open errors
