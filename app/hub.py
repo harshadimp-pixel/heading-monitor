@@ -79,7 +79,8 @@ def safe_name(name: str, ext: str) -> str:
 
 class Hub:
     def __init__(self, source_spec: str, declination_deg: float = 0.0, stale_after_s: float = STALE_AFTER_S,
-                 verified_devices_path: str | None = None, target_config: TargetConfig | None = None):
+                 verified_devices_path: str | None = None, target_config: TargetConfig | None = None,
+                 core_config=None):
         self.lock = threading.RLock()
         self.stale_after_s = float(stale_after_s)
         self.source_spec = source_spec
@@ -89,7 +90,7 @@ class Hub:
         self._serial_token = object()
         self.source_emit = functools.partial(self.emit, _channel=self._serial_token)
         self.verified_uids, self.verified_info = load_verified_devices(verified_devices_path)
-        self.core = CoreAdapter(declination_deg)
+        self.core = CoreAdapter(declination_deg, config=core_config)
         self.history = collections.deque(maxlen=HISTORY_LEN)
         self.seq = 0
         self.latest = None
@@ -336,6 +337,12 @@ class Hub:
 
     def apply_calibration(self, d, backend):
         self.core.set_calibration(d, backend)
+
+    def apply_dronecan_hardiron_calibrated(self, dc_cfg: dict | None, n_samples: int = 0):
+        """Mark rotate-360 hard-iron as heading_core-calibrated (identity; offsets already in mag_uT)."""
+        from .dronecan_mag import level_only_calibration_dict
+        self.apply_calibration(level_only_calibration_dict(dc_cfg, n_samples=n_samples), "dronecan-hard-iron")
+
 
     def wizard_status(self):
         w = self.wizard

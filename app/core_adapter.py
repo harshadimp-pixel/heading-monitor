@@ -26,8 +26,9 @@ STUB = "STUB"
 
 
 class CoreAdapter:
-    def __init__(self, declination_deg: float = 0.0):
+    def __init__(self, declination_deg: float = 0.0, config=None):
         self.declination_deg = declination_deg
+        self.config = config  # optional heading_core.CoreConfig; None = library defaults
         self.lock = threading.Lock()
         self.cal_dict: dict | None = None
         self.cal_backend: str | None = None
@@ -53,12 +54,16 @@ class CoreAdapter:
                 real_cal = self._real_cal_from_dict(d)
                 if d is not None and real_cal is None:
                     raise NotImplementedError("Calibration.from_dict not implemented")
-                self._real_est = _REAL_EST(calibration=real_cal, declination_deg=self.declination_deg)
+                kw = {} if self.config is None else {"config": self.config}
+                self._real_est = _REAL_EST(calibration=real_cal, declination_deg=self.declination_deg, **kw)
             except NotImplementedError:
                 self._real_est = None
         stub_cal = _stubs.StubCalibration.from_dict(d) if d is not None else None
         self._stub_est = _stubs.StubHeadingEstimator(calibration=stub_cal,
                                                      declination_deg=self.declination_deg)
+        if self.config is not None and hasattr(self._stub_est, "expected_field_uT"):
+            self._stub_est.expected_field_uT = getattr(self.config, "expected_field_uT",
+                                                       self._stub_est.expected_field_uT)
 
     def fit(self, samples_uT):
         """Returns (calibration dict, backend name). Does not apply it."""
@@ -108,4 +113,6 @@ class CoreAdapter:
         return {"heading_core_importable": _hc is not None,
                 "estimator_backend": self.est_backend,
                 "calibration_backend": self.cal_backend,
-                "declination_deg": self.declination_deg}
+                "declination_deg": self.declination_deg,
+                "expected_field_uT": None if self.config is None else getattr(self.config, "expected_field_uT", None),
+                "expected_dip_deg": None if self.config is None else getattr(self.config, "expected_dip_deg", None)}

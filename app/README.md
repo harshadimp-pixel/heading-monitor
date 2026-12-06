@@ -408,26 +408,32 @@ If the package is missing, `python -m app --source dronecan:...` exits with a
 clear error (`pip install dronecan`). sim / replay / serial / ingest are
 unaffected.
 
-### Linux (SocketCAN or SLCAN)
+### Linux
 
-SocketCAN (typical after `slcand` or a native can0 interface), 1 Mbps, which
-is the bitrate reported for the user's MatekL431-GPS v1.7 node:
+Use one of the two sequences below, not a mix of both. The user's MatekL431-GPS
+v1.7 node is reported at 1 Mbps (`slcand -s8`).
+
+**Option A — SLCAN device directly** (the path PyDroneCAN documents). The
+library picks the SLCAN backend from the device name:
 
 ```bash
-# Example: CANable / slcan adapter appears as /dev/ttyACM0
-sudo slcand -o -c -s8 /dev/ttyACM0 can0    # s8 = 1 Mbps
-sudo ip link set can0 up type can bitrate 1000000
-python -m app --source dronecan:can0,bitrate=1000000
+# Example: CANable / Vimdrones adapter appears as /dev/ttyACM0
+python -m app --source dronecan:/dev/ttyACM0,bitrate=1000000
 # optional: only accept the published node id (user log: 125)
-python -m app --source dronecan:can0,bitrate=1000000,node=125
+python -m app --source dronecan:/dev/ttyACM0,bitrate=1000000,node=125
 # open http://127.0.0.1:8080
 ```
 
-Alternatively, pass the SLCAN serial device straight to PyDroneCAN (it
-selects the SLCAN backend from the name):
+**Option B — `slcand` to a SocketCAN interface.** `slcand -s8` already sets
+the CAN bitrate to 1 Mbps; only bring the interface up afterwards (do not
+also pass `type can bitrate`, which is for a native CAN device):
 
 ```bash
-python -m app --source dronecan:/dev/ttyACM0,bitrate=1000000[,node=125]
+sudo slcand -o -c -s8 /dev/ttyACM0 can0    # s8 = 1 Mbps
+sudo ip link set can0 up
+python -m app --source dronecan:can0,bitrate=1000000
+python -m app --source dronecan:can0,bitrate=1000000,node=125
+# open http://127.0.0.1:8080
 ```
 
 ### Windows (SLCAN, COMx)
@@ -458,6 +464,12 @@ per axis:
   it once through a full yaw in a quiet area, then save.
 * CLI (no UI):
   `python -m app --source dronecan:can0 --dronecan-calibrate-s 30`
+
+A **level yaw spin only estimates X and Y hard-iron**. The Z offset is
+left biased because a level turn never changes the Z component of the
+field. For a full 3-D hard-iron (all three axes), tumble the sensor
+through many orientations (pitch and roll as well as yaw), not just a
+flat spin. This laptop min/max method still has no soft-iron term.
 
 `--declination` is east-positive and overrides the config. With a dronecan
 source and no flag, the app uses the config value. The shipped default is
@@ -543,6 +555,16 @@ serial.
     a real CAN-L4-3100, a real USB-CAN adapter, or a real CAN bus — tests use mocked frames / in-memory
     DSDL objects only. The expected field-norm (43.451 µT at Pune) is a WMM-2025 core-field model
     estimate, not a local survey, and local iron or a different location will move the true total field.
-    A live DroneCAN link is not treated as verified hardware (D8 unchanged). Go-to-direction stays available, but heading_core quality on an uncalibrated LEVEL-ONLY stream (NO_ACCEL) is often below the default 0.3 gate, so the instruction may read "direction unreliable" until a heading_core calibration is applied or `quality_min` in config/target_heading.json is lowered. The rotate-360 min/max
-    calibration is a hard-iron estimate only (no soft-iron). If a heading_core calibration is also
-    applied, offsets can be double-counted.
+    A live DroneCAN link is not treated as verified hardware (D8 unchanged). The app points
+    heading_core `CoreConfig.expected_field_uT` at the Pune WMM value 43.451 µT and
+    `expected_dip_deg` at +27.16° (WMM inclination, same sign as heading_core: positive =
+    field down). A saved rotate-360 hard-iron is counted as calibrated for this level-only
+    path (identity heading_core calibration, because offsets are already applied in the
+    source) so a calibrated, level, in-range stream reaches quality 0.70 (no-accel factor
+    0.7) and go-to-direction can show an instruction. Uncalibrated in-range quality is 0.28
+    (uncalibrated factor 0.4 × 0.7), below the 0.3 gate, so the instruction stays
+    "direction unreliable". Out-of-range field magnitude also stays below the gate. Before
+    this fix (D15) the same in-range stream scored 0.1986 because heading_core still used
+    the 50 µT placeholder. A level yaw-spin min/max leaves the Z hard-iron biased; tumble
+    the sensor for a full 3-D estimate. There is no soft-iron. If a heading_core ellipsoid
+    calibration is also applied, offsets can be double-counted.

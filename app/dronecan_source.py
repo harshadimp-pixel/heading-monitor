@@ -23,6 +23,49 @@ from .sources import Source
 log = logging.getLogger("app.dronecan_source")
 
 
+class _QuietAdapterOpenFilter(logging.Filter):
+    """Drop PyDroneCAN / pyserial tracebacks about a missing adapter (D16).
+
+    The SLCAN child process forwards logger.exception records through a queue;
+    on Linux it may also inherit the parent's StreamHandler (fork). The app
+    logs one clean line instead.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        try:
+            msg = record.getMessage()
+        except Exception:
+            msg = str(record.msg)
+        name = record.name or ""
+        if record.exc_info and (
+            name.startswith("dronecan")
+            or name.startswith("serial")
+        ):
+            low = msg.lower()
+            if (
+                "could not open port" in low
+                or "could not open port" in msg
+                or "io process failed" in low
+            ):
+                return False
+        return True
+
+
+def _install_open_filter() -> _QuietAdapterOpenFilter:
+    filt = _QuietAdapterOpenFilter()
+    for name in ("", "dronecan", "dronecan.driver.slcan", "serial", "serial.serialposix"):
+        logging.getLogger(name).addFilter(filt)
+    return filt
+
+
+def _remove_open_filter(filt: _QuietAdapterOpenFilter) -> None:
+    for name in ("", "dronecan", "dronecan.driver.slcan", "serial", "serial.serialposix"):
+        try:
+            logging.getLogger(name).removeFilter(filt)
+        except Exception:
+            pass
+
+
 class DroneCANSource(Source):
     kind = "dronecan"
 
@@ -98,12 +141,19 @@ class DroneCANSource(Source):
         self.set_status(state="starting",
                         detail=f"opening {self.iface} (bitrate={self.bitrate}"
                                + (f", baudrate={self.baudrate}" if self.baudrate else "") + ")")
+        filt = _install_open_filter()
         try:
-            node = d.make_node(self.iface, **kw)
-        except Exception as e:
-            self.set_status(state="fault", backend=self.status.get("backend"),
-                            detail=f"failed to open DroneCAN interface {self.iface!r}: {e}")
-            return
+            try:
+                node = d.make_node(self.iface, **kw)
+            except Exception as e:
+                detail = f"failed to open DroneCAN interface {self.iface!r}: {e}"
+                log.error("%s", detail)
+                self.set_status(state="fault", backend=self.status.get("backend"), detail=detail)
+                # The SLCAN log-proxy may still flush a queued record; keep the filter up briefly.
+                time.sleep(0.6)
+                return
+        finally:
+            _remove_open_filter(filt)
         self._node = node
         try:
             node.add_handler(d.uavcan.equipment.ahrs.MagneticFieldStrength,

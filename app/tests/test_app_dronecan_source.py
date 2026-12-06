@@ -420,3 +420,126 @@ def test_field_norm_warning_is_degrading_on_hub():
     assert rec["field_norm_ok"] is False
     assert "FIELD_NORM_OUT_OF_RANGE" in (rec.get("warnings") or [])
     assert rec["sensor_status"] in ("DEGRADED", "FAULT")
+
+
+# --------------------------------------------------------------------------- D15 quality gate / D16 missing port
+
+
+def _pune_vector(heading_deg=10.0, scale=1.0):
+    """Level FRD field at the shipped Pune WMM F and I, optionally scaled."""
+    from app.dronecan_mag import PUNE_FIELD_UT, PUNE_INCLINATION_DEG
+    inc = math.radians(PUNE_INCLINATION_DEG)
+    field = PUNE_FIELD_UT * scale
+    horiz = field * math.cos(inc)
+    z = field * math.sin(inc)
+    a = math.radians(heading_deg)
+    return [horiz * math.cos(a), -horiz * math.sin(a), z]
+
+
+def _d15_hub(calibrated: bool):
+    from app.dronecan_mag import default_config, make_core_config
+    cfg = default_config()
+    hub = Hub("dronecan:can0", declination_deg=0.0, stale_after_s=30,
+              core_config=make_core_config(cfg))
+    if calibrated:
+        hub.apply_dronecan_hardiron_calibrated(cfg)
+    return hub
+
+
+def _d15_feed(hub, mag, n=8):
+    last_err = None
+    for i in range(n):
+        s = {"t": 1.0 + i * 0.05, "source": "hardware", "mag_uT": list(mag),
+             "meta": {"level_only": True, "heading_mode": "LEVEL-ONLY"}}
+        last_err = hub.source_emit(s)
+    return last_err, hub.latest
+
+
+def test_d15_calibrated_in_range_quality_reaches_gate_and_gives_instruction():
+    """After rotate-360 (identity heading_core cal) at the Pune WMM field, quality >= 0.3.
+
+    Before the D15 fix the same stream scored 0.1986 (50 µT placeholder × 0.5 × 0.7)
+    and go-to-direction stayed 'direction unreliable'. With expected_field_uT=43.451
+    and the rotate-360 counted as calibrated, quality is 0.7 × no-accel.
+    """
+    from app.dronecan_mag import UNCALIBRATED_QUALITY_FACTOR
+    hub = _d15_hub(calibrated=True)
+    hub.set_target(0.0)
+    err, rec = _d15_feed(hub, _pune_vector(10.0))
+    assert err is None
+    q = rec["quality"]
+    # Record the measured number; allow a little noise-penalty slack.
+    assert q >= 0.3
+    assert q == pytest.approx(0.7, abs=0.05)
+    assert "NOT_CALIBRATED" not in (rec.get("warnings") or [])
+    assert "NO_ACCEL" in (rec.get("warnings") or [])
+    assert rec["heading_deg"] == pytest.approx(10.0, abs=0.5)
+    inst = hub.status()["target_instruction"]
+    assert "LEFT" in (inst or "") and inst.startswith("+")
+    assert inst != "direction unreliable"
+    # The uncalibrated factor is only used when not calibrated.
+    assert UNCALIBRATED_QUALITY_FACTOR == 0.4
+
+
+def test_d15_uncalibrated_in_range_quality_stays_below_gate():
+    hub = _d15_hub(calibrated=False)
+    hub.set_target(0.0)
+    err, rec = _d15_feed(hub, _pune_vector(10.0))
+    assert err is None
+    q = rec["quality"]
+    # 0.4 (uncalibrated) × 0.7 (no accel) = 0.28 when |B| matches expected_field.
+    assert q == pytest.approx(0.28, abs=0.03)
+    assert q < 0.3
+    assert "NOT_CALIBRATED" in (rec.get("warnings") or [])
+    assert hub.status()["target_instruction"] == "direction unreliable"
+
+
+def test_d15_out_of_range_quality_stays_below_gate_even_if_calibrated():
+    hub = _d15_hub(calibrated=True)
+    hub.set_target(0.0)
+    # ~10 uT, well outside the 20% Pune window.
+    err, rec = _d15_feed(hub, _pune_vector(10.0, scale=10.0 / 43.451))
+    assert err is None
+    q = rec["quality"]
+    assert q < 0.3
+    warns = rec.get("warnings") or []
+    assert rec.get("field_norm_ok") is False or "FIELD_MAGNITUDE_OUT_OF_RANGE" in warns or "FIELD_NORM_OUT_OF_RANGE" in warns
+    assert hub.status()["target_instruction"] == "direction unreliable"
+
+
+def test_d16_missing_slcan_port_logs_one_clean_line_without_traceback(capfd):
+    """A missing SLCAN device must not print a PyDroneCAN SerialException traceback."""
+    pytest.importorskip("dronecan")
+    import logging
+    import time
+
+    handler = logging.StreamHandler()
+    handler.setLevel(logging.INFO)
+    root = logging.getLogger()
+    prev = root.level
+    root.addHandler(handler)
+    root.setLevel(logging.INFO)
+    src = None
+    try:
+        src = make_source("dronecan:/dev/ttyACM_DOES_NOT_EXIST_D16",
+                          lambda *a, **k: None, lambda *a: None)
+        src.start()
+        deadline = time.time() + 8
+        while time.time() < deadline and src.status.get("state") != "fault":
+            time.sleep(0.05)
+        time.sleep(0.8)
+    finally:
+        if src is not None:
+            src.stop()
+            if src.thread is not None:
+                src.thread.join(3)
+        root.removeHandler(handler)
+        root.setLevel(prev)
+    assert src is not None and src.status.get("state") == "fault"
+    assert "failed to open DroneCAN interface" in (src.status.get("detail") or "")
+    captured = capfd.readouterr()
+    blob = (captured.out or "") + (captured.err or "")
+    assert "Traceback" not in blob, blob
+    assert "SerialException" not in blob, blob
+    lines = [ln for ln in blob.splitlines() if "failed to open DroneCAN interface" in ln]
+    assert len(lines) == 1, blob

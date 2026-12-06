@@ -260,6 +260,7 @@ def make_handler(hub: Hub, bc: Broadcaster):
             if p == "/api/dronecan-cal/save":
                 src = _dronecan_src(hub)
                 snap = src.save_minmax_cal()
+                hub.apply_dronecan_hardiron_calibrated(src.processor.cfg, n_samples=int(snap.get("n") or 0))
                 return self._json({"ok": True, "calibration": snap, "file": snap.get("saved")})
             if p == "/api/record/start":
                 return self._json({"ok": True, "file": hub.start_recording(b.get("format", "csv"))})

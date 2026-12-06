@@ -81,6 +81,12 @@ PUNE_FIELD_SOURCE = (
 DEFAULT_TOLERANCE_FRAC = 0.20
 DEFAULT_STALE_AFTER_S = 2.0
 DEFAULT_BITRATE = 1_000_000
+# For a level, no-accel stream, heading_core multiplies quality by
+# no_accel_quality_factor (0.7). The default uncalibrated factor 0.5 would
+# then give 0.35 after expected_field is set to the Pune WMM value, which is
+# already above quality_min 0.3. 0.4 keeps an uncalibrated in-range sample
+# at 0.28, below the gate, while a rotate-360-calibrated one reaches 0.70.
+UNCALIBRATED_QUALITY_FACTOR = 0.4
 HEADING_MODE = "LEVEL-ONLY"
 WARN_FIELD_NORM = "FIELD_NORM_OUT_OF_RANGE"
 
@@ -159,9 +165,11 @@ def default_config() -> dict:
         "declination_deg": PUNE_DECLINATION_DEG,
         "expected_field_uT": PUNE_FIELD_UT,
         "expected_field_nT": PUNE_FIELD_NT,
+        "expected_dip_deg": PUNE_INCLINATION_DEG,
         "expected_field_source": PUNE_FIELD_SOURCE,
         "field_tolerance_frac": DEFAULT_TOLERANCE_FRAC,
         "stale_after_s": DEFAULT_STALE_AFTER_S,
+        "hard_iron_calibrated": False,
         "location": {
             "name": "Pune, India",
             "lat_deg": PUNE_LAT_DEG,
@@ -203,10 +211,12 @@ def _merge_config(dst: dict, src: dict) -> None:
     if "hard_iron_uT" in src:
         dst["hard_iron_uT"] = _as3(src["hard_iron_uT"], default=0.0)
     for key, typ in (("declination_deg", float), ("expected_field_uT", float),
-                     ("expected_field_nT", float), ("field_tolerance_frac", float),
-                     ("stale_after_s", float)):
+                     ("expected_field_nT", float), ("expected_dip_deg", float),
+                     ("field_tolerance_frac", float), ("stale_after_s", float)):
         if key in src and src[key] is not None:
             dst[key] = typ(src[key])
+    if "hard_iron_calibrated" in src:
+        dst["hard_iron_calibrated"] = bool(src["hard_iron_calibrated"])
     if "expected_field_source" in src and isinstance(src["expected_field_source"], str):
         dst["expected_field_source"] = src["expected_field_source"]
     if isinstance(src.get("location"), dict):
@@ -459,6 +469,7 @@ class DroneCANProcessor:
         offsets = snap["offsets_uT"]
         with self._lock:
             self.cfg["hard_iron_uT"] = offsets
+            self.cfg["hard_iron_calibrated"] = True
             written = save_config(self.cfg, path)
         snap["saved"] = written
         snap["hard_iron_uT"] = offsets
@@ -539,3 +550,45 @@ def _as3(values, default=None) -> list[float]:
             raise ValueError("expected 3 finite numbers")
         out.append(fv)
     return out
+
+
+def make_core_config(cfg: dict | None = None):
+    """Public heading_core.CoreConfig for a DroneCAN source, or None if heading_core is absent.
+
+    Sets expected_field_uT and expected_dip_deg from the WMM values in the DroneCAN
+    config (D15). Does not change heading_core itself. expected_dip_deg uses the same
+    sign as heading_core (positive = field points down, northern hemisphere), which
+    matches WMM inclination I = +27.16° at Pune.
+    """
+    cfg = cfg or default_config()
+    try:
+        from heading_core import CoreConfig
+    except Exception:
+        return None
+    dip = cfg.get("expected_dip_deg")
+    dip = PUNE_INCLINATION_DEG if dip is None else float(dip)
+    return CoreConfig(
+        expected_field_uT=float(cfg.get("expected_field_uT") or PUNE_FIELD_UT),
+        expected_dip_deg=dip,
+        uncalibrated_quality_factor=UNCALIBRATED_QUALITY_FACTOR,
+    )
+
+
+def level_only_calibration_dict(cfg: dict | None = None, n_samples: int = 0) -> dict:
+    """Identity heading_core calibration: hard-iron was already applied in the source.
+
+    Used so a completed rotate-360 counts as calibrated (clears NOT_CALIBRATED)
+    without subtracting the offsets a second time.
+    """
+    cfg = cfg or default_config()
+    return {
+        "version": 1,
+        "method": "manual",
+        "offset_uT": [0.0, 0.0, 0.0],
+        "soft_iron": [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+        "field_uT": float(cfg.get("expected_field_uT") or PUNE_FIELD_UT),
+        "residual_rms_uT": None,
+        "n_samples": int(n_samples),
+        "coverage": None,
+    }
+
