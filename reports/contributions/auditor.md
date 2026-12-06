@@ -59,6 +59,10 @@ D17 (MINOR, T6) CLOSED: `tests/test_t6_claims.py` excludes `reports/audit/raw/**
 
 Re-verified the UI fix at `cf5d101` on `feat-dronecan-source` in a fresh clone. Evidence: `reports/audit/raw/dronecan_cf5d101/`, re-verification section in `reports/audit/dronecan_source_audit.md`. Suite 739/44/0 (private and dev venvs) and 669/54/0 (system Python). D15 CLOSED for the original mechanism (q=0.70 / 0.28 / 0.0256 on perfect-Z samples; go-to-direction instructs when calibrated and in range). D16 CLOSED (clean missing-SLCAN console, narrowly scoped filter). D18 MAJOR opened: the documented level rotate-360 path still scores q=0.0147 (DIP_ANGLE_ANOMALY) because a level yaw min/max leaves Z biased by ≈Bv (~19.87 µT), so the new `expected_dip_deg=+27.16` gate fails. Feature verdict FAIL (virtual scope), pending independent Codex re-verification. Local branch `dronecan-qa3`; not pushed.
 
+## 1h. D18 re-verification (1f12a1d, 2026-12-06 ~17:30–17:39 IST, Asia/Calcutta)
+
+Re-verified the UI D18 fix at `1f12a1d` on `feat-dronecan-source` in a fresh clone. Evidence: `reports/audit/raw/dronecan_1f12a1d/`, re-verification section in `reports/audit/dronecan_source_audit.md`. Suite 745/44/0 (private and dev venvs) and 675/54/0 (system Python); no regression vs 739/44/0. The documented level yaw-360 path now scores q=0.69993 (noisy) / 0.70000 (noiseless) and go-to-direction instructs. D18 CLOSED (virtual scope). No D19. MAG0 433 mG claim verified as [HARDWARE LOG] from log1_00000009.bin (UAVCAN node 125). Feature verdict PASS (virtual scope), pending independent Codex re-verification. Local branch `dronecan-qa4`; not pushed.
+
 ## 2. Tests actually executed (by T6, from clean `git archive` exports, venv from requirements.txt + pyserial, Python 3.13.5; v4 also on 3.12.16 and 3.10.22, see TEST_RESULTS.md)
 | Command | Commit | Result |
 |---|---|---|
@@ -86,6 +90,11 @@ Earlier runs (403976b, 0aaa066, 1befc7b) are listed in TEST_RESULTS.md.
 
 - D15 CLOSED (virtual scope) at cf5d101 for the original 50 µT / uncalibrated-factor issue; D16 CLOSED (virtual scope). D18 MAJOR OPEN: a level rotate-360 (the UI procedure) still cannot reach quality 0.3 once expected_dip_deg is set.
 - L-CAL-NO-AGE: `hard_iron_calibrated` is a bare boolean with no timestamp, age, or location/field fingerprint. `stale_after_s` is sample freshness (2 s), not calibration-record staleness. A hand-edited flag with zero offsets would apply the identity calibration.
+
+- D18 CLOSED (virtual scope) at 1f12a1d: documented level yaw-360 now reaches q≈0.70 and a real instruction. D15 and D16 remain CLOSED (virtual scope).
+- L-D18-HORIZ: a Z-only disturbance (±30 µT) is not flagged (q stays 0.70) because the field-norm check is horizontal-only. Documented.
+- L-D18-TILT: tilt introduces large level-only heading errors (max |err| 3.9°/8.1°/20.4°/37.9° at 5/10/20/30°) and the horizontal-norm/quality check does not reliably catch them. Documented as no tilt compensation.
+- L-CAL-NO-AGE updated: `calibrated_at` now exists (ISO-8601 with timezone) and round-trips; there is still no age/expiry or location fingerprint. A hand-edited flag plus a known `calibration_type` is still trusted (even with a 2010 timestamp).
 
 ## 4. Money spent and paid tools or services
 - Money spent: **none**.

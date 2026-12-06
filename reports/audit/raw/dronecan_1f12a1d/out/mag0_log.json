@@ -1,0 +1,233 @@
+{
+  "file": "/workspace/flightlog/log1_00000009.bin",
+  "size_bytes": 31916032,
+  "messages_read": 978829,
+  "mag_instances": {
+    "0": 1000,
+    "1": 1000
+  },
+  "params_of_interest": {
+    "COMPASS_DEV_ID": {
+      "value": 97539.0,
+      "decoded": {
+        "raw": 97539,
+        "hex": "0x17d03",
+        "bus_type_id": 3,
+        "bus_type": "UAVCAN",
+        "bus": 0,
+        "address": 125,
+        "devtype": 1,
+        "devtype_hex": "0x1",
+        "is_uavcan_dronecan": true
+      }
+    },
+    "COMPASS_DEV_ID2": {
+      "value": 855305.0,
+      "decoded": {
+        "raw": 855305,
+        "hex": "0xd0d09",
+        "bus_type_id": 1,
+        "bus_type": "I2C",
+        "bus": 1,
+        "address": 13,
+        "devtype": 13,
+        "devtype_hex": "0xd",
+        "is_uavcan_dronecan": false
+      }
+    },
+    "COMPASS_DEV_ID3": {
+      "value": 0.0,
+      "decoded": {
+        "raw": 0,
+        "hex": "0x0",
+        "bus_type_id": 0,
+        "bus_type": "UNKNOWN",
+        "bus": 0,
+        "address": 0,
+        "devtype": 0,
+        "devtype_hex": "0x0",
+        "is_uavcan_dronecan": false
+      }
+    },
+    "COMPASS_DEV_ID4": {
+      "value": 0.0,
+      "decoded": {
+        "raw": 0,
+        "hex": "0x0",
+        "bus_type_id": 0,
+        "bus_type": "UNKNOWN",
+        "bus": 0,
+        "address": 0,
+        "devtype": 0,
+        "devtype_hex": "0x0",
+        "is_uavcan_dronecan": false
+      }
+    },
+    "COMPASS_PRIO_ID": null,
+    "COMPASS_PRIO1_ID": {
+      "value": 97539.0,
+      "decoded": {
+        "raw": 97539,
+        "hex": "0x17d03",
+        "bus_type_id": 3,
+        "bus_type": "UAVCAN",
+        "bus": 0,
+        "address": 125,
+        "devtype": 1,
+        "devtype_hex": "0x1",
+        "is_uavcan_dronecan": true
+      }
+    },
+    "COMPASS_PRIO2_ID": {
+      "value": 855305.0,
+      "decoded": {
+        "raw": 855305,
+        "hex": "0xd0d09",
+        "bus_type_id": 1,
+        "bus_type": "I2C",
+        "bus": 1,
+        "address": 13,
+        "devtype": 13,
+        "devtype_hex": "0xd",
+        "is_uavcan_dronecan": false
+      }
+    },
+    "COMPASS_USE": {
+      "value": 1.0
+    },
+    "COMPASS_USE2": {
+      "value": 0.0
+    },
+    "COMPASS_USE3": {
+      "value": 0.0
+    },
+    "COMPASS_EXTERNAL": {
+      "value": 1.0
+    },
+    "COMPASS_EXTERN2": {
+      "value": 1.0
+    },
+    "COMPASS_EXTERN3": {
+      "value": 0.0
+    },
+    "COMPASS_ORIENT": {
+      "value": 0.0
+    },
+    "COMPASS_ORIENT2": {
+      "value": 0.0
+    }
+  },
+  "all_compass_use_and_dev": {
+    "COMPASS_DEV_ID": 97539.0,
+    "COMPASS_DEV_ID2": 855305.0,
+    "COMPASS_DEV_ID3": 0.0,
+    "COMPASS_DEV_ID4": 0.0,
+    "COMPASS_DEV_ID5": 0.0,
+    "COMPASS_DEV_ID6": 0.0,
+    "COMPASS_DEV_ID7": 0.0,
+    "COMPASS_DEV_ID8": 0.0,
+    "COMPASS_PRIO1_ID": 97539.0,
+    "COMPASS_PRIO2_ID": 855305.0,
+    "COMPASS_PRIO3_ID": 0.0,
+    "COMPASS_USE": 1.0,
+    "COMPASS_USE2": 0.0,
+    "COMPASS_USE3": 0.0
+  },
+  "compass_dev_id_97539_match": true,
+  "dev_id_decode": {
+    "raw": 97539,
+    "hex": "0x17d03",
+    "bus_type_id": 3,
+    "bus_type": "UAVCAN",
+    "bus": 0,
+    "address": 125,
+    "devtype": 1,
+    "devtype_hex": "0x1",
+    "is_uavcan_dronecan": true
+  },
+  "only_compass_in_use": {
+    "COMPASS_USE": 1.0,
+    "COMPASS_USE2": 0.0,
+    "COMPASS_USE3": 0.0,
+    "use2_disabled": true,
+    "use3_disabled": true,
+    "use_primary": true
+  },
+  "mag0_count": 1000,
+  "mag0_time_span_s": 99.90012693405151,
+  "mag0_all": {
+    "n": 1000,
+    "min": 419.0369912072203,
+    "max": 586.5654268706944,
+    "mean": 442.39576340349134,
+    "median": 433.40281494240435,
+    "stdev": 27.167030066647406,
+    "p05": 425.7557985512352,
+    "p95": 520.9280180600771,
+    "median_minus_WMM_F_mG": -1.1071850575956432,
+    "mean_minus_WMM_F_mG": 7.885763403491353
+  },
+  "mag0_first20s": {
+    "n": 201,
+    "min": 431.83445902336234,
+    "max": 434.5583965360697,
+    "mean": 432.95081271780407,
+    "median": 432.89952644926746,
+    "stdev": 0.4749818828270133,
+    "p05": 432.19671447154707,
+    "p95": 433.6842169136433,
+    "n_samples": 201,
+    "median_minus_WMM_F_mG": -1.6104735507325358,
+    "mean_minus_WMM_F_mG": -1.5591872821959214
+  },
+  "mag0_first30s": {
+    "n": 301,
+    "min": 431.7429790975182,
+    "max": 434.5583965360697,
+    "mean": 433.04464420136406,
+    "median": 433.0,
+    "stdev": 0.5256689543735268,
+    "p05": 432.1863024206112,
+    "p95": 433.97465363774415,
+    "n_samples": 301,
+    "median_minus_WMM_F_mG": -1.509999999999991,
+    "mean_minus_WMM_F_mG": -1.465355798635926
+  },
+  "mag0_last20s": {
+    "n": 200,
+    "min": 428.67353545559587,
+    "max": 586.5654268706944,
+    "mean": 480.93180715727016,
+    "median": 471.03290702783374,
+    "stdev": 42.3151493491669,
+    "p05": 432.36327318587087,
+    "p95": 556.6453089715209,
+    "n_samples": 200
+  },
+  "current_samples": 1000,
+  "current_stats": {
+    "n": 1000,
+    "min": 0.0926513671875,
+    "max": 44.95645523071289,
+    "mean": 3.993476927563548,
+    "median": 0.1168212890625,
+    "stdev": 10.273344442336601,
+    "p05": 0.1007080078125,
+    "p95": 32.91943359375
+  },
+  "mag0_low_current": {
+    "n": 844,
+    "min": 419.0369912072203,
+    "max": 441.6899364939165,
+    "mean": 432.78052121174363,
+    "median": 433.1852952255731,
+    "stdev": 3.223188344460354,
+    "p05": 423.0496424770975,
+    "p95": 435.6156562842984,
+    "n_samples": 844,
+    "median_minus_WMM_F_mG": -1.3247047744268912,
+    "mean_minus_WMM_F_mG": -1.7294787882563583
+  },
+  "wmm_F_mG": 434.51,
+  "units_note": "ArduPilot DataFlash MAG.MagX/Y/Z are in milligauss (mG). WMM-2025 F at Pune is 43451 nT = 434.51 mG. This is FC-logged MAG0, not the heading-monitor app."
+}

@@ -1,0 +1,1 @@
+1f12a1d [ui] D18: level-yaw hard-iron is X/Y only; skip dip unless 3d

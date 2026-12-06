@@ -12,6 +12,9 @@
 > **Re-verification (2026-12-06, ~16:50–17:04 IST, Asia/Calcutta):** SHA `cf5d10132a0c6d70644188f5a7a0e5e3bcaf87b5` (parent `39a9e47`). D15 is **CLOSED (virtual scope)** for the original 50 µT / uncalibrated-factor mechanism. D16 is **CLOSED (virtual scope)**. **D18 MAJOR** is open: the documented level rotate-360 path still cannot reach quality 0.3 once `expected_dip_deg=+27.16` is set (measured q=0.0147, `DIP_ANGLE_ANOMALY`). Current feature verdict: **FAIL (virtual scope), pending independent Codex re-verification**. Evidence: `reports/audit/raw/dronecan_cf5d101/`. Details in the re-verification section at the end of this file.
 
 
+> **Re-verification (2026-12-06, ~17:30–17:39 IST, Asia/Calcutta):** SHA `1f12a1d88318cdb2773851c51235adb95b9ebcb6` (parent `ca794b6`). D18 is **CLOSED (virtual scope)**. The documented level yaw-360 path now scores q=0.69993 (same noisy synthetic as the 0.0147 finding) / 0.70000 noiseless, and go-to-direction instructs. D15 and D16 remain CLOSED (virtual scope). No D19. Current feature verdict: **PASS (virtual scope), pending independent Codex re-verification**. 433 mG MAG0 idle is verified as **[HARDWARE LOG]** (not app hardware verification). Evidence: `reports/audit/raw/dronecan_1f12a1d/`. Details in the D18 re-verification section at the end of this file.
+
+
 ## Feature verdict (original, at `c6fae2b`)
 
 **FAIL (virtual scope).** Item 6 is a blocking usability defect (D15, MAJOR). A rotate-360-calibrated, level, in-range DroneCAN sample with no accelerometer, at the shipped Pune WMM field of 43.451 µT, yields heading_core quality **0.1986**, which is below `quality_min` 0.3, so go-to-direction stays **"direction unreliable"**. The simple laptop magnetometer test of the target feature is therefore unusable at the user's site unless a heading_core calibration is applied or `quality_min` is lowered. LIMITATIONS 14 already warns about this, but the measured number confirms it, and rotate-360 hard-iron is **not** treated as heading_core calibration.
@@ -325,3 +328,177 @@ Product code was not modified by T6.
 ### Shared tree (after this re-verify)
 
 `/workspace/heading-monitor` was `main` at `93f26d5` before and after this work. Product code in this audit was not modified. This report and evidence are committed on local branch `dronecan-qa3` on top of `cf5d101`. The branch was not pushed.
+
+---
+
+## Re-verification of D18 at `1f12a1d`
+
+- Date: 2026-12-06, about 17:30–17:39 IST (Asia/Calcutta, UTC+5:30)
+- SHA under test: `1f12a1d88318cdb2773851c51235adb95b9ebcb6` on `feat-dronecan-source`
+- Parent: `ca794b65b50821cd7ae8ed64ab2298b292441076` (dronecan-qa3). One commit: `[ui] D18: level-yaw hard-iron is X/Y only; skip dip unless 3d`. Not pushed.
+- Method: read-only for product code. Fresh clone `/workspace/audit/dronecan_1f12a1d/clone` detached at `1f12a1d`. Verdict commit on local branch `dronecan-qa4` in `/workspace/audit/wt_dronecan_qa4`. Did not touch `main` (`/workspace/heading-monitor` still `93f26d5`), `/workspace/wt_dronecan`, `/workspace/wt_target`, earlier audit worktrees, or the remote. Private TMPDIR; ephemeral ports (never 8080). Free tools only; no spend.
+- Environments: system Python 3.13.5 (pytest + numpy; no `dronecan`, no `pyserial`); developer venv `/workspace/venvs/hm-dronecan` used **read-only**; private venv `/workspace/audit/venv_dronecan_c6fae2b`. Cross-source comparison used `/workspace/audit/wt_dronecan_qa3` (`ca794b6`) read-only. Flight-log parse used `/workspace/flightlog/venv` pymavlink 2.4.50 read-only.
+- Evidence: `reports/audit/raw/dronecan_1f12a1d/`.
+- Labels: measurements below are **[SIMULATED]** / virtual unless marked **[HARDWARE LOG]**. Nothing is **[HARDWARE-VERIFIED]**.
+
+### Feature verdict (at `1f12a1d`)
+
+**PASS (virtual scope), pending independent Codex re-verification.**
+
+D18 is closed for the documented laptop path. D15 and D16 remain closed. There are no new defects. Uncaught Z-only disturbances, tilt heading error, and soft-iron residual error are classified as documented limitations (L-D18-HORIZ, L-D18-TILT, existing “no soft-iron”). This is not an unconditional pass, and nothing has been tested by this app on real hardware. The 433 mG figure is independently confirmed as FC-logged MAG0, which is not the same as the app reading the sensor.
+
+### Check 1 — Test counts — PASS
+
+| Environment | Result | Time |
+|---|---|---|
+| system Python 3.13.5 | 675 passed, 54 skipped, 0 failed | 158 s |
+| private venv | 745 passed, 44 skipped, 0 failed | 219 s |
+| `/workspace/venvs/hm-dronecan` (read-only) | 745 passed, 44 skipped, 0 failed | 217 s |
+| `tests/test_t6_*.py` private venv | 174 passed | 118 s |
+| D8 tests | 93 passed | 74 s |
+| `app/tests` system / venvs | 172 passed, 6 skipped / 178 passed | ~40–50 s |
+
+No regression against **739/44/0 at ca794b6** (venv suite +6 passed). Counts match the developer. The extra 10 system-Python skips are the same dependency skips as at cf5d101 (pyserial 5, dronecan 3 including D16, firmware_bridge serial 2). The other 44 are the documented sim/spec N/A keys.
+
+### Check 2 — D18 on the realistic path — PASS; D18 CLOSED (virtual scope)
+
+Same synthesis that produced q=0.0147 at cf5d101: Pune F=43.451 µT, I=+27.16°, hard-iron `[12.0, −7.5, 4.0]` µT, noise σ=0.3 µT, seed 20261206, 361 yaw samples, run through the actual `DroneCANProcessor.finish_minmax_and_save` (default `level_xy`).
+
+| Item | Measured |
+|---|---|
+| Recovered offsets | `[12.0477, −7.5584, 0.0]` µT |
+| Old 3-axis minmax on the same samples (cf5d101 bug) | `[12.0477, −7.5584, 23.8727]` µT |
+| `calibration_type` / `calibrated_at` | `level_xy` / `2026-12-06T12:03:54+00:00` (timezone present) |
+| CoreConfig | `expected_field_uT=38.661`, `expected_dip_deg=None`, horizontal-norm flag true |
+| Quality at heading 10° | **0.69993** (>0.3) |
+| Instruction | `+10° → go LEFT` |
+| Warnings | `NO_ACCEL` only (no `DIP_ANGLE_ANOMALY`, no `NOT_CALIBRATED`) |
+| Heading | 9.927° (residual from the noisy X/Y fit) |
+
+Noiseless 10°-step path (the unit-test path): offsets `[12.0, −7.5, 0.0]`, q=**0.70000**, heading 10.000°, same instruction.
+
+Other gates:
+
+| Case | quality | instruction |
+|---|---|---|
+| Uncalibrated, in-range | **0.280** | `direction unreliable` |
+| level_xy, out-of-range (scale 10/43.451) | **0.0255** | `direction unreliable` |
+| Uncalibrated and out-of-range | **0.0102** | `direction unreliable` |
+
+These match the developer's 0.70 / 0.28 / 0.026 / 0.010 figures.
+
+### Check 3 — Can the horizontal-only check hide a bad field?
+
+**(a) Z-only disturbance ±30 µT — not flagged; documented limitation L-D18-HORIZ.**
+
+After a level_xy cal, adding +30, −30, ±20 or +10 µT to Z leaves quality **0.69993** and the instruction `+10° → go LEFT`. No field-norm or dip warning. This is the intended consequence of scoring `|B|h` against H and zeroing Z on the estimator input. README LIMITATIONS 14 and the calibration section state that the field-norm check is horizontal-only unless `calibration_type` is `3d`. Not filed as a defect. A `3d` cal does flag a Z-cancelled vector (`DIP_ANGLE_ANOMALY`, q=0.0147).
+
+**(b) Sensor tilt — large heading error, often uncaught; documented limitation L-D18-TILT.**
+
+Level-only heading after the realistic level_xy cal, 8 headings × pure pitch and pitch+roll:
+
+| Tilt | max \|heading error\| | quality below 0.3 | caught on all headings? |
+|---|---|---|---|
+| 5° | 3.94° | 0/16 | no |
+| 10° | 8.09° | 0/16 | no |
+| 20° | 20.38° | 4/16 | no |
+| 30° | 37.91° | 6/16 | no |
+
+At 30° pitch+roll, heading error reached −37.9° at heading 0, while several other headings still scored q>0.4 and showed a LEFT/RIGHT instruction (e.g. heading 315°, error −25.7°, q=0.57). Horizontal-norm leakage flags some orientations at 20–30° and misses others. README already says there is no tilt compensation and the UI is labelled LEVEL-ONLY; it does not quote these magnitudes. Classified as a documented limitation, not a new defect.
+
+**(c) Horizontal disturbance — quality-gate threshold between 15% and 20%.**
+
+Fractional error of `|B|h` vs H=38.661 µT, after the same level_xy cal (heading 10°):
+
+| \|ΔH/H\| | quality (approx.) | instruction |
+|---|---|---|
+| 5% | 0.63 | instructs |
+| 10% | 0.48–0.49 | instructs |
+| 15% | 0.35 | instructs (just above 0.3) |
+| 20% | 0.25 | `direction unreliable` |
+| 25% | 0.18 | unreliable |
+| 30% | 0.14 | unreliable |
+
+heading_core still uses `field_tolerance_frac=0.15` (make_core_config does not override it). The processor's own `field_norm_ok` uses the config default 0.20. The quality gate crosses 0.3 at about 17% (0.7 / (1+(x/0.15)²) = 0.3 ⇒ x≈17.3%). A 15% soft-iron or nearby-magnet change of the horizontal intensity is therefore **not** enough to hold go-to-direction. That band is consistent with the stated ±20% processor window and the 0.15 heading_core tolerance; not filed as a defect.
+
+**(d) Soft-iron ellipse during calibration — centre fit is reasonable; heading error remains; already documented “no soft-iron”.**
+
+| Soft-iron | recovered X/Y vs true | max \|heading error\| | min quality |
+|---|---|---|---|
+| axis-aligned 1.3 / 0.8 | +0.006 / −0.079 µT | 13.84° | 0.140 |
+| rotated 30°, same stretch | −0.041 / +0.039 µT | 13.82° | 0.140 |
+| mild 1.1 / 0.9 | +0.100 / +0.108 µT | 5.94° | 0.476 |
+
+Min/max still finds a usable hard-iron centre. It does not correct the soft-iron heading error, and a strong ellipse can also drop quality below 0.3 at some headings because `|B|h` varies. README already says this laptop method has no soft-iron term. Limitation, not a defect.
+
+### Check 4 — Heading unaffected — PASS
+
+After the realistic level_xy cal, level heading vs truth over 0–359° (5° steps): max |error| **0.1118°**, rms **0.0791°** (the residual of the noisy X/Y fit).
+
+On the same raw samples, ca794b6 recovered the same X/Y and Z=23.87 µT (the D18 bug). Level heading uses only Bx, By, so the heading delta between the two commits is **0.0000°**. PASS.
+
+### Check 5 — Config handling — PASS; L-CAL-NO-AGE updated
+
+- Pre-D18 `hard_iron_calibrated=true` with no `calibration_type` (and Z-absorbing offsets): `is_core_calibrated` is false, hub calibration stays `None`, quality 0.28, `NOT_CALIBRATED`, “direction unreliable”.
+- `calibrated_at` includes a timezone (`2026-12-06T12:03:54+00:00` = 17:33:54 IST), parses with `datetime.fromisoformat`, and round-trips from the saved JSON.
+- Unknown types (`foo`, `2d`, `LEVEL_XY`, `tumble`, numeric `3`) are not counted as calibrated. `finish_minmax_and_save` raises `ValueError: calibration_type must be 'level_xy' or '3d'`. `load_config` does not raise on an unknown string; it just refuses to treat it as calibrated.
+- There is **still no age check**. `calibrated_at` is not read by `is_core_calibrated`. A hand-edited flag plus `calibration_type: level_xy` and a 2010 timestamp (zero offsets) is trusted and scores q=0.70. Flag alone is no longer enough. L-CAL-NO-AGE updated accordingly.
+- A `3d` tumble (many pitch/roll/yaw orientations, σ=0.15 µT) recovered offsets `[12.089, −7.586, 3.994]` (Z error −0.006 µT), sets `expected_dip_deg=27.16` and F=43.451, quality **0.6997**, instruction `+10° → go LEFT`. The same cal with Z forced to 0 is `DIP_ANGLE_ANOMALY`, q=0.0147, “direction unreliable”.
+
+### Check 6 — sim / replay / serial (ingest) unchanged vs ca794b6 — PASS
+
+Nine pairs (`sim`, ingest, `replay:x` × 50 µT no-accel, 50 µT with accel, Pune no-accel): quality unchanged (0.35 / 0.50 / 0.1986), headings unchanged, CoreConfig expected field / dip / uncal factor all `None` on both commits.
+
+### Check 7 — README / LIMITATIONS honesty — PASS
+
+UI and README still say LEVEL-ONLY, not tilt-compensated, not hardware-tested, and “Nothing here is hardware-verified.” Live DroneCAN remains UNVERIFIED SOURCE. The cal panel now states that rotate-360 saves `level_xy`, Z stays at `z_offset_uT` (default 0), and a tumble / `3d` cal is required before the dip check. LIMITATIONS 14 cites the measured 0.700000 on the documented realistic path and does not promise 0.70 for a noisy or poorly covered yaw. The 0.70 claim matches what was measured (0.70000 noiseless; 0.69993 with the 0.3 µT noise used in this audit). Horizontal-only norm, no soft-iron, and pre-D18 configs treated as uncalibrated are stated. Z-only and tilt *magnitudes* are not in the README; they are recorded as L-D18-HORIZ and L-D18-TILT.
+
+### Check 8 — 433 mG provenance — PASS as [HARDWARE LOG]
+
+Independent parse of `/workspace/flightlog/log1_00000009.bin` (= `00000009.BIN`, 31,916,032 bytes) with pymavlink 2.4.50 (ArduPilot DataFlash). This is FC-logged data, **not** the heading-monitor app reading the sensor, and is **not** `[HARDWARE-VERIFIED]` of the app.
+
+- `COMPASS_DEV_ID=97539` (`0x17d03`). Decoded with the AP_HAL::Device 24-bit layout (bus_type 3 bits, bus 5, address 8, devtype 8): **bus_type=3 UAVCAN/DroneCAN**, bus=0, **address/node=125**, devtype=1. Matches the claim that MAG0 is the DroneCAN node.
+- `COMPASS_USE=1`, `COMPASS_USE2=0`, `COMPASS_USE3=0`. It is the only compass in use. `COMPASS_DEV_ID2=855305` is an I2C device (bus 1, addr 13) that is logged as MAG instance 1 (1000 samples) but is not enabled.
+- MAG0 (instance 0) units are milligauss. Idle / quiet figures:
+  - first 20 s: n=201, median **432.90 mG**, mean 432.95, stdev 0.48
+  - first 30 s: n=301, median **433.00 mG**, mean 433.05, stdev 0.53
+  - low current (<1.5 A): n=844, median **433.19 mG**, mean 432.78, stdev 3.22
+  - whole log: median 433.40 mG, mean 442.40 (inflated by in-flight current; max 586.6 mG)
+- The 433 mG claim is verified for idle MAG0. Versus WMM-2025 F=434.51 mG at Pune: idle median is about **1.3–1.6 mG (0.3%) low**. That is a plausible local / installation offset, not a unit error (434.5 vs 43.3 would have been a gauss/mG mistake; this is not that).
+
+### Check 9 — gitleaks and changed files — PASS (no leaks)
+
+gitleaks 8.28.0 on `ca794b6..1f12a1d`: 1 commit, ~31 KB scanned, **no leaks**.
+
+Files changed (11 files, +579/−83):
+
+```
+TEAM_TRACKER.md
+app/README.md
+app/__main__.py
+app/core_adapter.py
+app/dronecan_mag.py
+app/hub.py
+app/server.py
+app/static/app.js
+app/static/index.html
+app/tests/test_app_dronecan_source.py
+config/dronecan_mag.json
+```
+
+Product code was not modified by T6.
+
+### Defects and limitations from this re-verify
+
+- **D15** — remains **CLOSED (virtual scope)**.
+- **D16** — remains **CLOSED (virtual scope)**.
+- **D18** — **CLOSED (virtual scope)**. The documented level rotate-360 path reaches quality ≈0.70 and a real go-to-direction instruction. Owner was T5.
+- No D19 (or later) filed.
+- **L-D18-HORIZ** — Z-only disturbances are not flagged by the horizontal-only check (measured ±30 µT, q stays 0.70). Documented.
+- **L-D18-TILT** — tilt can introduce tens of degrees of level-only heading error without consistently dropping quality below 0.3. Documented as no tilt compensation; magnitudes recorded here.
+- **L-CAL-NO-AGE** — updated: timezone-stamped `calibrated_at` now exists and round-trips; still no age/expiry or location fingerprint; hand-edited flag+known type is still trusted.
+- Previous limitations still apply: nothing hardware-verified by the app; F11 on the serial path; L-D3; D14 SIGKILL leftover `/tmp/hm-r-*`; board orientation not applied; WMM is a core-field model at Pune city coordinates, not a local survey; no soft-iron on the laptop min/max.
+
+### Shared tree (after this re-verify)
+
+`/workspace/heading-monitor` was `main` at `93f26d5` before and after this work. Product code in this audit was not modified. This report and evidence are committed on local branch `dronecan-qa4` on top of `1f12a1d`. The branch was not pushed.

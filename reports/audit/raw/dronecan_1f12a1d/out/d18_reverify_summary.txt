@@ -1,0 +1,54 @@
+D18 re-verify summary
+H shipped=38.661 FcosI=38.659887
+  pygeomag h=38660.6777 nT  F=43451.0496 I=27.1578
+realistic offsets=[12.047736235728275, -7.558409878562864, 0.0] type=level_xy at=2026-12-06T12:03:54+00:00
+  realistic q=0.6999294177354902 inst='+10° → go LEFT' warns=['NO_ACCEL'] heading=9.926926093883349
+  uncalibrated_inrange: q=0.27999998969105855 inst='direction unreliable' warns=['NOT_CALIBRATED', 'NO_ACCEL']
+  level_xy_outrange: q=0.025507686529064533 inst='direction unreliable' warns=['NO_ACCEL', 'FIELD_MAGNITUDE_OUT_OF_RANGE']
+  uncal_outrange: q=0.010240771973871854 inst='direction unreliable' warns=['NOT_CALIBRATED', 'NO_ACCEL', 'FIELD_MAGNITUDE_OUT_OF_RANGE']
+Z-only:
+  Zdist_+30uT: q=0.6999294177354902 inst='+10° → go LEFT' warns=['NO_ACCEL']
+  Zdist_-30uT: q=0.6999294177354902 inst='+10° → go LEFT' warns=['NO_ACCEL']
+  Zdist_+20uT: q=0.6999294177354902 inst='+10° → go LEFT' warns=['NO_ACCEL']
+  Zdist_-20uT: q=0.6999294177354902 inst='+10° → go LEFT' warns=['NO_ACCEL']
+  Zdist_+10uT: q=0.6999294177354902 inst='+10° → go LEFT' warns=['NO_ACCEL']
+Tilt summary:
+  tilt=5 max|herr|=3.94 below_gate=0/16 caught=False
+  tilt=10 max|herr|=8.09 below_gate=0/16 caught=False
+  tilt=20 max|herr|=20.38 below_gate=4/16 caught=False
+  tilt=30 max|herr|=37.91 below_gate=6/16 caught=False
+H-dist (quality / instruction):
+  Hdist_+15%: q=0.6337646772859092 inst='+10° → go LEFT' horiz_frac=0.048492220608666196
+  Hdist_-15%: q=0.6261741647872585 inst='+10° → go LEFT' horiz_frac=-0.05150481967065034
+  Hdist_+110%: q=0.48912394690823685 inst='+10° → go LEFT' horiz_frac=0.09849074631478777
+  Hdist_-110%: q=0.4801400858750338 inst='+10° → go LEFT' horiz_frac=-0.10150333300482077
+  Hdist_+115%: q=0.35354277503333287 inst='+10° → go LEFT' horiz_frac=0.1484892750856672
+  Hdist_-115%: q=0.3465132470634714 inst='+10° → go LEFT' horiz_frac=-0.1515018407326142
+  Hdist_+120%: q=0.25445329888407187 inst='direction unreliable' horiz_frac=0.1984878065377386
+  Hdist_-120%: q=0.249594358670356 inst='direction unreliable' horiz_frac=-0.20150034180089071
+  Hdist_+125%: q=0.18695369162309858 inst='direction unreliable' horiz_frac=0.24848634034887804
+  Hdist_-125%: q=0.18366990534865185 inst='direction unreliable' horiz_frac=-0.25149883487512076
+  Hdist_+130%: q=0.14113760504227688 inst='direction unreliable' horiz_frac=0.29848487624657555
+  Hdist_-130%: q=0.13888811373018378 inst='direction unreliable' horiz_frac=-0.30149731823867326
+  Hdist_+140%: q=0.08687840087742026 inst='direction unreliable' horiz_frac=0.39848195340646125
+  Hdist_-140%: q=0.08573872199629586 inst='direction unreliable' horiz_frac=-0.40149424609912077
+Soft-iron:
+  axis_aligned_1.3_0.8: off=[12.005589378958508, -7.579494973999923, 0.0] xy_err=[0.005589378958507751, -0.07949497399992289] max|herr|=13.84 minq=0.140
+  rotated30_1.3_0.8: off=[11.959009068463917, -7.460686475520157, 0.0] xy_err=[-0.0409909315360828, 0.0393135244798426] max|herr|=13.82 minq=0.140
+  mild_1.1_0.9: off=[12.099648829789928, -7.392205349170396, 0.0] xy_err=[0.09964882978992762, 0.10779465082960371] max|herr|=5.94 minq=0.476
+heading sweep new: max|err|=0.1118 rms=0.0791
+vs ca794b6: max|delta|=0.0000 old_off=[12.047736235728275, -7.558409878562864, 23.87265975427834]
+3d tumble: off=[12.08879241655007, -7.586150196781613, 3.993867090498263] q=0.6997387464684004 inst='+10° → go LEFT' dip=27.16
+3d Z-cancelled: q=0.014674055420107567 inst='direction unreliable' warns=['NO_ACCEL', 'DIP_ANGLE_ANOMALY']
+legacy no type: {'is_core_calibrated': False, 'calibration_type_of': None, 'quality': 0.27999998969105855, 'calibrated_flag_on_record': False, 'warnings': ['NOT_CALIBRATED', 'NO_ACCEL'], 'instruction': 'direction unreliable', 'hub_cal_dict': None}
+hand-edited: {'is_core_calibrated': True, 'note': 'flag+known type is trusted even with a very old calibrated_at; no age check', 'quality': 0.6999999742276464, 'calibrated': True, 'instruction': '+10° → go LEFT'}
+cross-source quality unchanged=True config unchanged=True
+  ingest 50uT_x: 0.35 -> 0.35 cfg=True err=None/None
+  replay:x 50uT_x: 0.35 -> 0.35 cfg=True err=None/None
+  sim 50uT_x: 0.35 -> 0.35 cfg=True err=None/None
+  ingest 50uT_x_accel: 0.5 -> 0.5 cfg=True err=None/None
+  replay:x 50uT_x_accel: 0.5 -> 0.5 cfg=True err=None/None
+  sim 50uT_x_accel: 0.5 -> 0.5 cfg=True err=None/None
+  ingest pune_noaccel: 0.1985840120216179 -> 0.1985840120216179 cfg=True err=None/None
+  replay:x pune_noaccel: 0.1985840120216179 -> 0.1985840120216179 cfg=True err=None/None
+  sim pune_noaccel: 0.1985840120216179 -> 0.1985840120216179 cfg=True err=None/None

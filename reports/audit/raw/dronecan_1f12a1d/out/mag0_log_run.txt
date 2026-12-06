@@ -1,0 +1,9 @@
+BIN /workspace/flightlog/log1_00000009.bin size=31916032 msgs=978829
+COMPASS_DEV_ID=97539.0 decode={'raw': 97539, 'hex': '0x17d03', 'bus_type_id': 3, 'bus_type': 'UAVCAN', 'bus': 0, 'address': 125, 'devtype': 1, 'devtype_hex': '0x1', 'is_uavcan_dronecan': True}
+USE=1.0 USE2=0.0 USE3=0.0
+other DEV_IDs: COMPASS_DEV_ID2=855305.0, COMPASS_DEV_ID3=0.0
+MAG instances: {'0': 1000, '1': 1000}
+  mag0_all: n=1000 median=433.403 mean=442.396 stdev=27.167 min=419.037 max=586.565 vs WMM F 434.51: median -1.107 mG
+  mag0_first20s: n=201 median=432.900 mean=432.951 stdev=0.475 min=431.834 max=434.558 vs WMM F 434.51: median -1.610 mG
+  mag0_first30s: n=301 median=433.000 mean=433.045 stdev=0.526 min=431.743 max=434.558 vs WMM F 434.51: median -1.510 mG
+  mag0_low_current: n=844 median=433.185 mean=432.781 stdev=3.223 min=419.037 max=441.690 vs WMM F 434.51: median -1.325 mG
