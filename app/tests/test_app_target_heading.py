@@ -43,12 +43,12 @@ def test_signed_error_wrap_and_180_boundary(heading, target, exp):
 
 
 @pytest.mark.parametrize("err,on,exp", [
-    (8, False, "+8° → go LEFT"),
+    (8, False, "+8° ← go LEFT"),
     (-5, False, f"{MINUS}5° → go RIGHT"),
     (0, False, INSTRUCTION_ON_TARGET),
     (0.2, True, INSTRUCTION_ON_TARGET),
     (-0.4, True, INSTRUCTION_ON_TARGET),
-    (180, False, "+180° → go LEFT"),
+    (180, False, "+180° ← go LEFT"),
 ])
 def test_left_right_convention(err, on, exp):
     assert format_instruction(err, on) == exp
@@ -78,7 +78,7 @@ def test_hysteresis_holds_band_and_on_target():
     hold = GuideHold()
     # just outside the on-target deadband
     g = evaluate(10, 0, 1.0, hold, CFG)          # +10, yellow, go LEFT
-    assert g.instruction == "+10° → go LEFT" and g.band == "yellow" and not g.hold.on_target
+    assert g.instruction == "+10° ← go LEFT" and g.band == "yellow" and not g.hold.on_target
     # step to 0.4° — enter on-target
     g = evaluate(0.4, 0, 1.0, g.hold, CFG)
     assert g.instruction == INSTRUCTION_ON_TARGET and g.hold.on_target
@@ -87,7 +87,7 @@ def test_hysteresis_holds_band_and_on_target():
     assert g.instruction == INSTRUCTION_ON_TARGET
     # 1.6° leaves on-target
     g = evaluate(1.6, 0, 1.0, g.hold, CFG)
-    assert g.instruction == "+2° → go LEFT"
+    assert g.instruction == "+2° ← go LEFT"
 
 
 def test_unreliable_and_unknown_states():
@@ -102,7 +102,7 @@ def test_unreliable_and_unknown_states():
     assert g.instruction == INSTRUCTION_UNKNOWN
     # quality exactly at the threshold is still reliable
     g = evaluate(10, 0, 0.3, GuideHold(), CFG)
-    assert g.instruction == "+10° → go LEFT"
+    assert g.instruction == "+10° ← go LEFT"
 
 
 @pytest.mark.parametrize("raw,exp", [(0, 0), (360, 0), (360.0, 0), (359.9, 359.9), (45, 45)])

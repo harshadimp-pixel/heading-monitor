@@ -34,6 +34,9 @@ INSTRUCTION_UNRELIABLE = "direction unreliable"
 INSTRUCTION_UNKNOWN = "unknown"
 INSTRUCTION_ON_TARGET = "on target"
 MINUS = "\u2212"  # typographic minus, as in "−5° → go RIGHT"
+# Turn arrows in the instruction point the way the rider should turn (they used to be a right-pointing "→").
+ARROW_LEFT = "\u2190"   # ←
+ARROW_RIGHT = "\u2192"  # →
 
 
 @dataclass(frozen=True)
@@ -117,8 +120,8 @@ def format_instruction(error_deg: float, on_target: bool) -> str:
     if shown == 0:
         return INSTRUCTION_ON_TARGET
     if shown > 0:
-        return f"+{shown}° → go LEFT"
-    return f"{MINUS}{abs(shown)}° → go RIGHT"
+        return f"+{shown}° {ARROW_LEFT} go LEFT"
+    return f"{MINUS}{abs(shown)}° {ARROW_RIGHT} go RIGHT"
 
 
 def band_for(abs_err: float, prev: str | None, cfg: TargetConfig) -> str:

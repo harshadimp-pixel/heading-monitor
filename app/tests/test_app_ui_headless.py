@@ -266,3 +266,74 @@ def test_level_only_tag_and_unverified_badge_for_hardware_sample():
             assert "LEVEL-ONLY" in texts["levelOnlyTag"]
             assert "no tilt compensation" in texts["levelOnlyTag"]
             assert page.eval("document.getElementById('levelOnlyTag').hidden") is False
+
+
+# ---------------------------------------------------------------- big turn cue (bike / phone)
+_CUE_JS = """(() => {
+  const cue = document.getElementById('turnCue');
+  const vis = (sel) => { const e = cue.querySelector(sel); return e ? getComputedStyle(e).display !== 'none' : null; };
+  return { cue: cue.dataset.cue, cls: cue.className,
+           deg: document.getElementById('turnDeg').textContent,
+           word: document.getElementById('turnWord').textContent,
+           left: vis('.ta-left'), right: vis('.ta-right'), check: vis('.ta-check'), q: vis('.ta-unknown'),
+           instruction: document.getElementById('targetInstruction').textContent,
+           badge: document.getElementById('sourceBadge').textContent,
+           overflowX: document.documentElement.scrollWidth > window.innerWidth + 1 };
+})()"""
+
+
+def _cue_is(state):
+    return f"(() => {{ const c = document.getElementById('turnCue'); return c && c.dataset.cue === '{state}' ? true : null; }})()"
+
+
+def test_turn_cue_arrow_points_the_way_to_turn_and_ok_on_phone():
+    """Big turn cue in headless Chrome at a phone viewport (390x844), sim:static (heading 30 deg) [SIMULATED]:
+    + error -> LEFT arrow, - error -> RIGHT arrow, green band -> check mark + OK, no target -> grey '?'."""
+    with run_app("--source", "sim:static", "--stale", "30") as (base, _port):
+        with HeadlessPage(base + "/", width=390, height=844) as page:
+            page.ws.call("Emulation.setDeviceMetricsOverride", width=390, height=844,
+                         deviceScaleFactor=2, mobile=True)
+            page.wait_for("window.__hmProbe && window.__hmProbe().connected")
+            assert page.eval(_CUE_JS)["cue"] == "unknown"
+
+            post_json(base + "/api/target", {"deg": 22})          # 30 - 22 = +8 -> go LEFT
+            page.wait_for(_cue_is("left"))
+            left = page.eval(_CUE_JS)
+            assert left["instruction"] == "+8° ← go LEFT"
+            assert left["left"] is True and not left["right"] and not left["check"] and not left["q"]
+            assert left["deg"] == "+8°" and left["word"] == "go LEFT" and "yellow" in left["cls"]
+            assert left["badge"] == "SIMULATED"
+            assert left["overflowX"] is False
+
+            post_json(base + "/api/target", {"deg": 55})          # 30 - 55 = -25 -> go RIGHT
+            page.wait_for(_cue_is("right"))
+            right = page.eval(_CUE_JS)
+            assert right["instruction"] == "−25° → go RIGHT"
+            assert right["right"] is True and not right["left"] and not right["check"]
+            assert right["deg"] == "−25°" and right["word"] == "go RIGHT" and "red" in right["cls"]
+
+            post_json(base + "/api/target", {"deg": 30})          # on course -> check + OK
+            page.wait_for(_cue_is("ok"))
+            ok = page.eval(_CUE_JS)
+            assert ok["check"] is True and not ok["left"] and not ok["right"] and not ok["q"]
+            assert ok["word"] == "OK" and "green" in ok["cls"] and ok["badge"] == "SIMULATED"
+
+            post_json(base + "/api/target", {"deg": None})
+            page.wait_for(_cue_is("unknown"))
+            none = page.eval(_CUE_JS)
+            assert none["q"] is True and not none["check"] and none["word"] == "unknown"
+
+
+def test_turn_cue_unreliable_is_grey_question_mark_on_phone():
+    """quality_min raised to 0.99 so the sim heading is below the gate: grey '?', no arrow."""
+    with run_app("--source", "sim:static", "--stale", "30", "--target-quality-min", "0.99") as (base, _port):
+        with HeadlessPage(base + "/", width=390, height=844) as page:
+            page.ws.call("Emulation.setDeviceMetricsOverride", width=390, height=844,
+                         deviceScaleFactor=2, mobile=True)
+            page.wait_for("window.__hmProbe && window.__hmProbe().connected")
+            post_json(base + "/api/target", {"deg": 55})
+            page.wait_for(_cue_is("unreliable"))
+            c = page.eval(_CUE_JS)
+            assert c["instruction"] == "direction unreliable"
+            assert c["q"] is True and not c["left"] and not c["right"] and not c["check"]
+            assert "neutral" in c["cls"] and c["badge"] == "SIMULATED"

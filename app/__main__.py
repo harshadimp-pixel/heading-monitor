@@ -17,7 +17,9 @@ def main(argv=None):
     ap.add_argument("--source", default="sim",
                     help="sim[:scenario] | replay:<file.jsonl> | serial:<port> | "
                          "dronecan:<iface>[,bitrate=1000000][,node=125] | ingest (default: sim)")
-    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--host", default="127.0.0.1",
+                    help="bind address (default 127.0.0.1 = this computer only). Use --host 0.0.0.0 so a phone "
+                         "on the same trusted Wi-Fi/hotspot can open http://<computer-ip>:8080 (no login; see BIKE_TEST.md)")
     ap.add_argument("--port", type=int, default=8080, help="TCP port (default 8080; 0 = OS-assigned ephemeral port)")
     ap.add_argument("--rate", type=float, default=20.0, help="sim sample rate in Hz (default 20)")
     ap.add_argument("--seed", type=int, default=None, help="sim seed")

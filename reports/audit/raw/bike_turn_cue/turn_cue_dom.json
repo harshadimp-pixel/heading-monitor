@@ -1,0 +1,78 @@
+{
+  "left": {
+    "target": 22,
+    "api_instruction": "+8° ← go LEFT",
+    "api_band": "yellow",
+    "api_error": 7.991864321807018,
+    "probe": {
+      "turnCue": "left",
+      "turnDeg": "+8°",
+      "turnWord": "go LEFT"
+    },
+    "texts": {
+      "sourceBadge": "SIMULATED",
+      "targetInstruction": "+8° ← go LEFT",
+      "turnDeg": "+8°",
+      "turnWord": "go LEFT",
+      "turnSub": "target 22.0° NNE",
+      "targetHeadingValue": "30.0° NNE"
+    }
+  },
+  "right": {
+    "target": 55,
+    "api_instruction": "−25° → go RIGHT",
+    "api_band": "red",
+    "api_error": -25.008135678192957,
+    "probe": {
+      "turnCue": "right",
+      "turnDeg": "−25°",
+      "turnWord": "go RIGHT"
+    },
+    "texts": {
+      "sourceBadge": "SIMULATED",
+      "targetInstruction": "−25° → go RIGHT",
+      "turnDeg": "−25°",
+      "turnWord": "go RIGHT",
+      "turnSub": "target 55.0° NE",
+      "targetHeadingValue": "30.0° NNE"
+    }
+  },
+  "ok": {
+    "target": 30,
+    "api_instruction": "on target",
+    "api_band": "green",
+    "api_error": 0.010203990483045544,
+    "probe": {
+      "turnCue": "ok",
+      "turnDeg": "±0°",
+      "turnWord": "OK"
+    },
+    "texts": {
+      "sourceBadge": "SIMULATED",
+      "targetInstruction": "on target",
+      "turnDeg": "±0°",
+      "turnWord": "OK",
+      "turnSub": "target 30.0° NNE · on course (green, ≤ 5°)",
+      "targetHeadingValue": "30.0° NNE"
+    }
+  },
+  "unreliable": {
+    "target": 55,
+    "api_instruction": "direction unreliable",
+    "api_band": null,
+    "api_error": -25.008135678192957,
+    "probe": {
+      "turnCue": "unreliable",
+      "turnDeg": "–",
+      "turnWord": "direction unreliable"
+    },
+    "texts": {
+      "sourceBadge": "SIMULATED",
+      "targetInstruction": "direction unreliable",
+      "turnDeg": "–",
+      "turnWord": "direction unreliable",
+      "turnSub": "target 55.0° NE · heading quality too low",
+      "targetHeadingValue": "30.0° NNE"
+    }
+  }
+}

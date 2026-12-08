@@ -90,7 +90,7 @@ footer{color:var(--muted);font-size:12px;padding:6px 20px 20px}
 @media (max-width:760px){.panel,.heading-panel,.panel.wide,#panelTarget,#panelStatus,#panelAttitude,#panelGps,#panelCalib,#panelRecord,#panelTest{grid-column:span 12}.field-nums{grid-template-columns:repeat(3,1fr)}.source-badge{font-size:20px;min-width:0}.badge-wrap{margin-left:0}}
 .device-id{max-width:520px;color:var(--muted);line-height:1.35}
 
-.instruction{margin-top:6px;font-size:28px;font-weight:800;letter-spacing:.3px;padding:10px 14px;border-radius:10px;border:2px solid var(--line);display:inline-block;min-width:220px}
+.instruction{white-space:nowrap;margin-top:6px;font-size:28px;font-weight:800;letter-spacing:.3px;padding:10px 14px;border-radius:10px;border:2px solid var(--line);display:inline-block;min-width:220px}
 .instruction.green{color:#064e3b;background:#6ee7b7;border-color:#34d399}
 .instruction.yellow{color:#451a03;background:#fde68a;border-color:#fbbf24}
 .instruction.red{color:#7f1d1d;background:#fecaca;border-color:#f87171}
@@ -100,3 +100,42 @@ footer{color:var(--muted);font-size:12px;padding:6px 20px 20px}
 .level-only-tag[hidden]{display:none}
 .dronecan-cal{margin-top:16px;padding-top:12px;border-top:1px solid var(--border, #333)}
 .dronecan-cal h3{margin:0 0 8px;font-size:14px}
+
+/* ---- big turn cue (go-to-direction, phone / bike) ---- */
+.turn-cue{display:flex;align-items:center;justify-content:center;gap:clamp(10px,3vw,36px);flex-wrap:wrap;
+  margin:4px 0 14px;padding:14px 16px;border-radius:16px;border:4px solid var(--line);background:#0f1720;text-align:center}
+.turn-arrow{width:clamp(150px,42vw,300px);height:auto;flex:0 0 auto}
+.turn-arrow path,.turn-arrow text{display:none}
+.turn-cue.left .ta-left,.turn-cue.right .ta-right,.turn-cue.ok .ta-check{display:block}
+.turn-cue.unknown .ta-unknown,.turn-cue.unreliable .ta-unknown{display:block}
+.turn-arrow path{fill:currentColor;stroke:#0b1016;stroke-width:3;stroke-linejoin:round}
+.turn-arrow text{fill:currentColor;font:900 170px system-ui,sans-serif}
+.turn-readout{display:flex;flex-direction:column;align-items:center;min-width:0}
+.turn-deg{font-size:clamp(56px,18vw,150px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.turn-word{font-size:clamp(26px,7vw,60px);font-weight:800;line-height:1.15;margin-top:4px}
+.turn-sub{font-size:clamp(12px,3vw,18px);margin-top:6px;opacity:.85}
+.turn-cue.green{background:#064e3b;border-color:#34d399;color:#a7f3d0}
+.turn-cue.yellow{background:#4a3a06;border-color:#fbbf24;color:#fde68a}
+.turn-cue.red{background:#5b1515;border-color:#f87171;color:#fecaca}
+.turn-cue.neutral{background:#1b2430;border-color:#334155;color:#9ca3af}
+.turn-cue.unknown .turn-word,.turn-cue.unreliable .turn-word{font-style:italic}
+
+/* ---- phone layout: go-to-direction first, larger tap targets, no horizontal overflow ---- */
+@media (max-width:760px){
+  .topbar{padding:8px 10px;gap:8px}
+  .grid{padding:8px;gap:10px}
+  .panel{padding:10px}
+  .evidence{padding:5px 10px}
+  .heading-readout{min-width:0;width:100%}
+  #compass{width:min(300px,100%)}
+  #targetArrow{width:min(160px,100%)}
+  input,select,button,.btn{min-height:44px;font-size:16px}
+  input[type=number]{width:120px;max-width:100%}
+  .instruction{font-size:24px;min-width:0;max-width:100%}
+  .turn-cue{padding:10px 8px}
+  .table-wrap{overflow-x:auto}
+}
+@media (max-width:420px){
+  .turn-cue{flex-direction:column;gap:4px}
+  .turn-arrow{width:min(62vw,260px)}
+}

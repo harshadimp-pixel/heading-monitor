@@ -9,7 +9,9 @@ const UNKNOWN = "Unknown";
 const S = { records: [], status: null, statusAt: 0, connected: false, lastMsgAt: 0, dirty: true, lastTable: 0,
             messages: 0, renders: 0, renderedSeq: 0 };
 // Read-only readiness probe for automated UI tests: how many WS messages arrived and which sample seq was last rendered.
-window.__hmProbe = () => ({ connected: S.connected, messages: S.messages, records: S.records.length,
+window.__hmProbe = () => ({ turnCue: ($("turnCue") || {}).dataset ? $("turnCue").dataset.cue : null,
+  turnDeg: ($("turnDeg") || {}).textContent || null, turnWord: ($("turnWord") || {}).textContent || null,
+  connected: S.connected, messages: S.messages, records: S.records.length,
   latestSeq: S.records.length ? S.records[S.records.length - 1].seq : 0, renderedSeq: S.renderedSeq, renders: S.renders,
   targetDeg: S.status ? S.status.target_deg : null,
   targetErrorDeg: S.status ? S.status.target_error_deg : null,
@@ -139,6 +141,57 @@ function buildTargetArrow() {
   TA.arrow = el("g", { visibility: "hidden" }, svg);
   el("polygon", { points: "0,-58 14,10 0,22 -14,10", fill: "#38d6ff", stroke: "#0b1016", "stroke-width": 1 }, TA.arrow);
   el("circle", { r: 5, fill: "#e3eaf2" }, svg);
+}
+
+// ---------------------------------------------------------------- big turn cue (phone / bike)
+// Mirrors the backend instruction; never invents a direction the backend did not give.
+//   green band -> check mark + "OK"          yellow/red -> big LEFT/RIGHT arrow + signed whole degrees
+//   "direction unreliable" / "unknown" / no target -> grey "?"
+// Whole degrees exactly as the backend instruction shows them (Python round = half-to-even), e.g. "+8° ← go LEFT".
+function instructionWholeDeg(instText, terr) {
+  const m = /^([+\u2212-])(\d+)°/.exec(instText || "");
+  if (m) { const n = parseInt(m[2], 10); return n === 0 ? "±0°" : (m[1] === "+" ? "+" : "−") + n + "°"; }
+  if (!isNum(terr)) return "–";
+  const fl = Math.floor(Math.abs(terr)), frac = Math.abs(terr) - fl;
+  let n = frac > 0.5 ? fl + 1 : frac < 0.5 ? fl : (fl % 2 === 0 ? fl : fl + 1);
+  return n === 0 ? "±0°" : (terr > 0 ? "+" : "−") + n + "°";
+}
+
+function updateTurnCue(st, tgt, terr, instText, instCls, headingFresh) {
+  const cue = $("turnCue");
+  if (!cue) return;
+  const deg = $("turnDeg"), word = $("turnWord"), sub = $("turnSub");
+  const tgtTxt = isNum(tgt) ? `target ${fmtHeading(tgt)} ${cardinal(tgt)}` : "no target set";
+  let state = "unknown", degTxt = "–", wordTxt = "unknown", subTxt = "set a target bearing below";
+  if (!isNum(tgt)) {
+    // stays unknown
+  } else if (!headingFresh || instText === "unknown") {
+    state = "unknown"; subTxt = tgtTxt + " · heading unknown or stale";
+  } else if (instText === "direction unreliable") {
+    state = "unreliable"; wordTxt = "direction unreliable"; subTxt = tgtTxt + " · heading quality too low";
+  } else if (st && st.target_band === "green") {
+    state = "ok"; wordTxt = "OK";
+    degTxt = instructionWholeDeg(instText, terr);
+    subTxt = tgtTxt + " · on course (green, ≤ " + ((st.target_config && st.target_config.green_deg) ?? 5) + "°)";
+  } else if (instText.indexOf("go LEFT") >= 0) {
+    state = "left"; wordTxt = "go LEFT";
+    degTxt = instructionWholeDeg(instText, terr);
+    subTxt = tgtTxt;
+  } else if (instText.indexOf("go RIGHT") >= 0) {
+    state = "right"; wordTxt = "go RIGHT";
+    degTxt = instructionWholeDeg(instText, terr);
+    subTxt = tgtTxt;
+  } else if (instText === "on target") {
+    state = "ok"; wordTxt = "OK"; degTxt = "±0°"; subTxt = tgtTxt;
+  }
+  const bandCls = (state === "left" || state === "right") && (instCls === "yellow" || instCls === "red") ? instCls
+    : state === "ok" ? "green" : "neutral";
+  cue.className = "turn-cue " + state + " " + bandCls;
+  cue.dataset.cue = state;
+  deg.textContent = degTxt;
+  word.textContent = wordTxt;
+  sub.textContent = subTxt;
+  cue.setAttribute("aria-label", wordTxt + (degTxt !== "–" ? " " + degTxt : ""));
 }
 
 // ---------------------------------------------------------------- attitude
@@ -306,6 +359,7 @@ function render() {
   if (instText === "direction unreliable") instCls = "unreliable";
   else if (st && st.target_band) instCls = st.target_band;
   inst.className = "instruction " + instCls;
+  updateTurnCue(st, tgt, terr, instText, instCls, !!fresh && isNum(h));
 
   // status
   let sensor = !S.connected ? "UNKNOWN" : (st ? st.sensor_status : "UNKNOWN");

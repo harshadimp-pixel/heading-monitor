@@ -32,6 +32,58 @@
 <div id="evidenceBanner" class="evidence">Evidence label: values shown are only as good as their source. Nothing here is hardware-verified.</div>
 
 <main class="grid">
+  <!-- GO TO DIRECTION (display-only guidance) -->
+  <section class="panel heading-panel" id="panelTarget">
+    <h2>Go to direction <span class="tag">display only</span> <span class="tag">no vehicle control</span></h2>
+    <!-- Big turn cue for a phone on a bike: which way to turn, and by how many degrees. Display only. -->
+    <div class="turn-cue neutral" id="turnCue" data-cue="unknown" role="status" aria-live="polite">
+      <svg class="turn-arrow" id="turnArrow" viewBox="0 0 200 200" aria-hidden="true">
+        <path class="ta-right" d="M10,70 H115 V35 L195,100 L115,165 V130 H10 Z"/>
+        <path class="ta-left" d="M190,70 H85 V35 L5,100 L85,165 V130 H190 Z"/>
+        <path class="ta-check" d="M30,105 L80,155 L172,48 L150,28 L80,115 L52,85 Z"/>
+        <text class="ta-unknown" x="100" y="100" text-anchor="middle" dominant-baseline="central">?</text>
+      </svg>
+      <div class="turn-readout">
+        <div class="turn-deg" id="turnDeg">Unknown</div>
+        <div class="turn-word" id="turnWord">unknown</div>
+        <div class="turn-sub" id="turnSub">set a target bearing below</div>
+      </div>
+    </div>
+    <div class="heading-body">
+      <svg id="targetArrow" viewBox="-80 -90 160 200" role="img" aria-label="Current heading arrow"></svg>
+      <div class="heading-readout">
+        <div class="metric big">
+          <div class="label">Current direction (filtered heading)</div>
+          <div class="value" id="targetHeadingValue">Unknown</div>
+        </div>
+        <div class="metric">
+          <div class="label">Target bearing (degrees, 0–360; 360 is stored as 0)</div>
+          <div class="ref-row">
+            <input id="targetNumber" type="number" min="0" max="360" step="0.1" placeholder="not set" aria-label="Target bearing degrees">
+            <button id="targetSet">Set target</button>
+            <button id="targetLock" disabled title="Set the target to the current filtered heading">Lock this direction</button>
+            <button id="targetClear" class="ghost">Clear</button>
+          </div>
+        </div>
+        <div class="metric">
+          <div class="label">Deviation from target (measured − target, ±180°)</div>
+          <div class="value mid" id="targetErrorValue">Unknown</div>
+          <div class="instruction unknown" id="targetInstruction">unknown</div>
+        </div>
+      </div>
+    </div>
+    <p class="note">Display-only guidance: this screen does not steer a vehicle and is not geographic waypoint
+      navigation (no cross-track distance). <b>Target</b> is the heading you want to go to. The
+      <b>reference</b> marker on the compass above is a separate comparison heading; the two can be set
+      independently. Positive error means the current heading is clockwise of the target: go LEFT
+      (“+8° ← go LEFT”); negative means go RIGHT (“−5° → go RIGHT”). The big arrow above points the way to turn;
+      it shows a check mark with OK while the error is in the green band (≤5°), and a grey “?” when the direction
+      is unknown or unreliable.
+      Colour bands (from <code>config/target_heading.json</code>): green ≤5°, yellow ≤15°, red beyond,
+      with hysteresis so the instruction does not flicker. When heading quality is poor the instruction is
+      “direction unreliable”. Nothing here is hardware-verified.</p>
+  </section>
+
   <!-- HEADING -->
   <section class="panel heading-panel" id="panelHeading">
     <h2>Heading <span class="tag">orientation &middot; magnetometer</span></h2>
@@ -74,41 +126,6 @@
     <p class="note"><b>Heading is orientation, not movement or position.</b> It is the direction the sensor's
       forward (x) axis points, measured clockwise from magnetic north (true north only if a declination is configured).
       A vehicle can point one way and travel another (wind, drift, reversing).</p>
-  </section>
-
-  <!-- GO TO DIRECTION (display-only guidance) -->
-  <section class="panel heading-panel" id="panelTarget">
-    <h2>Go to direction <span class="tag">display only</span> <span class="tag">no vehicle control</span></h2>
-    <div class="heading-body">
-      <svg id="targetArrow" viewBox="-80 -90 160 200" role="img" aria-label="Current heading arrow"></svg>
-      <div class="heading-readout">
-        <div class="metric big">
-          <div class="label">Current direction (filtered heading)</div>
-          <div class="value" id="targetHeadingValue">Unknown</div>
-        </div>
-        <div class="metric">
-          <div class="label">Target bearing (degrees, 0–360; 360 is stored as 0)</div>
-          <div class="ref-row">
-            <input id="targetNumber" type="number" min="0" max="360" step="0.1" placeholder="not set" aria-label="Target bearing degrees">
-            <button id="targetSet">Set target</button>
-            <button id="targetLock" disabled title="Set the target to the current filtered heading">Lock this direction</button>
-            <button id="targetClear" class="ghost">Clear</button>
-          </div>
-        </div>
-        <div class="metric">
-          <div class="label">Deviation from target (measured − target, ±180°)</div>
-          <div class="value mid" id="targetErrorValue">Unknown</div>
-          <div class="instruction unknown" id="targetInstruction">unknown</div>
-        </div>
-      </div>
-    </div>
-    <p class="note">Display-only guidance: this screen does not steer a vehicle and is not geographic waypoint
-      navigation (no cross-track distance). <b>Target</b> is the heading you want to go to. The
-      <b>reference</b> marker on the compass above is a separate comparison heading; the two can be set
-      independently. Positive error means the current heading is clockwise of the target: go LEFT.
-      Colour bands (from <code>config/target_heading.json</code>): green ≤5°, yellow ≤15°, red beyond,
-      with hysteresis so the instruction does not flicker. When heading quality is poor the instruction is
-      “direction unreliable”. Nothing here is hardware-verified.</p>
   </section>
 
   <!-- STATUS / ACCURACY -->
